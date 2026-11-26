@@ -44,3 +44,85 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 - 会话记录（`.jsonl`）、日志、`.env`、API key、凭据文件均由 `.gitignore` 排除，**不入库**。
 - `profile/cordis.patch.yml` 中的账号 ID 已脱敏为占位符，首次在新机器启动后需按实际账号回填。
 - 本仓库为私有；即便如此，提交前仍应确认无新增的敏感信息。
+
+---
+
+## 傻瓜式使用说明（第一次用，照着做就行）
+
+这一节写给没配过的人。按顺序做，不用懂每一步的原理。
+
+### 第 1 步：装三样工具
+
+| 要装什么 | 怎么装 | 怎么确认装好了 |
+|---|---|---|
+| Node.js 24 | 去 nodejs.org 下载 24.x 版本，双击安装包，一路"下一步" | PowerShell 里输 `node --version`，显示 `v24.x.x` |
+| pnpm | 装好 Node 后，PowerShell 里输 `npm install -g pnpm` | 输 `pnpm --version`，能显示版本号 |
+| Git | 去 git-scm.com 下载安装，一路"下一步" | 输 `git --version`，能显示版本号 |
+
+已经装过的可以跳过，但一定确认 Node 是 24 版。版本不对，ds h 里的一些原生组件会起不来。
+
+### 第 2 步：把仓库下载到本机
+
+这是私有仓库，只有加了权限的 GitHub 账号才能下载。下载时会弹窗让你登录，用 JiewiW 这个账号登。
+
+在 PowerShell 里一条条输：
+
+```powershell
+cd D:\
+git clone https://github.com/JiewiW/dsh-portable.git D:\dsh
+```
+
+跑完出现 `D:\dsh` 这个文件夹，就好了。想放别的地方也行，把路径换成你自己的。
+
+### 第 3 步：一条命令装好并打开
+
+```powershell
+powershell -ExecutionPolicy Bypass -File D:\dsh\bootstrap.ps1
+```
+
+然后等着，别关窗口。它会自动装依赖、装插件、打补丁、启动服务。第一次要下载东西，会慢一些。
+
+看到窗口里出现 `http://127.0.0.1:3080` 这样的地址，浏览器一般会自动打开。如果没自动打开，就把这个地址复制到浏览器里打开。
+
+看到界面，就算装好了。
+
+### 第 4 步：把账号 ID 换成你自己的
+
+配置里有两处账号 ID 被抹掉了，得换回你这台机器实际用的，不然依赖账号的功能会不对。
+
+打开这个文件：
+
+```
+C:\Users\你的用户名\.dsh\profiles\web\cordis.patch.yml
+```
+
+搜 `<ACCOUNT_ID_CN>` 和 `<ACCOUNT_ID_2>` 这两个词，分别换成你原来那台机器上对应的账号 ID，保存。两个都换完再重启一次服务（见下一节）。
+
+这两个值是从旧机器带过来的，你手上应该留着；如果没留，先别乱填，问清楚再填。
+
+### 以后每天怎么开、怎么关
+
+第一次装完之后，日常启动不用再跑 bootstrap（那个每次都会重新下载，慢）。直接跑这个：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File D:\dsh\DSH.ps1
+```
+
+它启动时会自动把所有补丁重新打一遍，不用你管。
+
+- 想关掉：在那个 PowerShell 窗口里按 `Ctrl + C`，或者直接把窗口关了。
+- 端口被占用起不来：不用手动处理，启动脚本会自己清掉上次没关干净留下来的进程。
+- 想换端口：在命令后面加 `-WebPort 8080`，比如 `... DSH.ps1 -WebPort 8080`。
+
+### 出问题先看这几条
+
+- **提示 node 不是 v24**：回去装 24 版，或告诉我你的 Node 装在哪，用 `-NodeHome '你的Node路径'` 指过去。
+- **提示缺少 pnpm**：回去装 pnpm；装了还认不出，就把 PowerShell 关了重开再试。
+- **下载卡住或报网络错**：多半是没走代理。配一下 git 代理再重试：`git config --global https.proxy http://127.0.0.1:端口`（端口换成你本机代理的端口）。
+- **clone 说没有权限**：说明这个 GitHub 账号还没被加进仓库成员，找仓库 owner 加一下权限。
+- **插件没加载、页面空白**：多半是第 4 步的账号 ID 没填，或者 profile 没装全。重跑一次第 3 步的 bootstrap，再填一遍账号 ID。
+- **还是不行**：把 PowerShell 窗口里的报错整段复制下来，别只截最后一行，拿去排查。
+
+### 一句话记住
+
+第一次：`bootstrap.ps1` 跑一次。以后每天：跑 `DSH.ps1`。要填账号 ID：改 `cordis.patch.yml` 里那两个占位符。
