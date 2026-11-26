@@ -1,0 +1,132 @@
+[
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-agent-loop_7e5ca28af2e60efa3c326774d17a5fab\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-agent-loop_7e5ca28af2e60efa3c326774d17a5fab\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "d9f686c388140378afdbde2e21a94a0353bcb286dc316b4c098c502834e0e758",
+    "afterSha256": "ae8f37790ae27d98019581200453e6f142507fbfbcdfde3f349146b324ce62b7",
+    "at": "2026-10-09T06:07:48.987Z",
+    "result": "applied"
+  },
+  {
+    "kind": "compaction-basic",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-compaction-basic\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-compaction-basic\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "b7ac52f20a36430cf01a66b3a36f23a48ffdb22708d714dbe1fff541b5df4ec5",
+    "afterSha256": "e0f37c7d3e78e1f2dd1e790f750357b07a1eccf386156cb9de8be72e786b48ac",
+    "at": "2026-10-09T06:07:49.018Z",
+    "result": "applied"
+  },
+  {
+    "kind": "dsh-tools",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-agent-inst_aa111d3497e5aa6e23a0e640bc4e28fc\\node_modules\\@deepseek-ai\\dsh-tools\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-agent-inst_aa111d3497e5aa6e23a0e640bc4e28fc\\node_modules\\@deepseek-ai\\dsh-tools\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "40f47709337c3c205d4e09e647f8588f4977e66f6d52f019b3cc7ef81159d84f",
+    "afterSha256": "63fef7144a63ed29200ce0bc32a29705c936456758616fd6bcfe5aa9c77f5025",
+    "at": "2026-10-09T06:07:49.049Z",
+    "result": "applied"
+  },
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "d9f686c388140378afdbde2e21a94a0353bcb286dc316b4c098c502834e0e758",
+    "afterSha256": "5535a03d80885d2df1dddbc8e3ac8a0bece04c14061a54dfa1543a6abf06b177",
+    "at": "2026-10-10T17:25:57.995Z",
+    "result": "applied"
+  },
+  {
+    "kind": "compaction-basic",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-compaction-basic\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-compaction-basic\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "e0f37c7d3e78e1f2dd1e790f750357b07a1eccf386156cb9de8be72e786b48ac",
+    "afterSha256": "bd6ed201ec491248fbbd7ef9104307186fbc5c29ff2607eea893904b9ed8ed73",
+    "at": "2026-10-10T17:25:58.028Z",
+    "result": "applied"
+  },
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-agent-loop_7e5ca28af2e60efa3c326774d17a5fab\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-agent-loop_7e5ca28af2e60efa3c326774d17a5fab\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "5535a03d80885d2df1dddbc8e3ac8a0bece04c14061a54dfa1543a6abf06b177",
+    "afterSha256": "04ef249c5bc4a2192f71eddaefd0b2fde7f8f40be68efd30e71dc65c1fa6239f",
+    "at": "2026-10-12T07:40:54.409Z",
+    "result": "applied"
+  },
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-agent-loop_7e5ca28af2e60efa3c326774d17a5fab\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-agent-loop_7e5ca28af2e60efa3c326774d17a5fab\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "d9f686c388140378afdbde2e21a94a0353bcb286dc316b4c098c502834e0e758",
+    "afterSha256": "6c47058f0524e917a1293f2db26af341e793b743cb99ced0269e2b175c24b2b9",
+    "at": "2026-10-12T08:27:30.368Z",
+    "result": "applied"
+  },
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "d9f686c388140378afdbde2e21a94a0353bcb286dc316b4c098c502834e0e758",
+    "afterSha256": "335c1e3532584c09baca199580b45ec366fab2d263eccb166b6d9fe7782822a1",
+    "at": "2026-10-17T06:02:47.096Z",
+    "result": "applied"
+  },
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "d9f686c388140378afdbde2e21a94a0353bcb286dc316b4c098c502834e0e758",
+    "afterSha256": "335c1e3532584c09baca199580b45ec366fab2d263eccb166b6d9fe7782822a1",
+    "at": "2026-10-19T03:10:48.035Z",
+    "result": "applied"
+  },
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "d9f686c388140378afdbde2e21a94a0353bcb286dc316b4c098c502834e0e758",
+    "afterSha256": "335c1e3532584c09baca199580b45ec366fab2d263eccb166b6d9fe7782822a1",
+    "at": "2026-10-19T03:13:17.799Z",
+    "result": "applied"
+  },
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "d9f686c388140378afdbde2e21a94a0353bcb286dc316b4c098c502834e0e758",
+    "afterSha256": "335c1e3532584c09baca199580b45ec366fab2d263eccb166b6d9fe7782822a1",
+    "at": "2026-10-19T03:14:30.066Z",
+    "result": "applied"
+  },
+  {
+    "kind": "agent-loop",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-agent-loop\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "d9f686c388140378afdbde2e21a94a0353bcb286dc316b4c098c502834e0e758",
+    "afterSha256": "335c1e3532584c09baca199580b45ec366fab2d263eccb166b6d9fe7782822a1",
+    "at": "2026-10-19T03:14:41.408Z",
+    "result": "applied"
+  },
+  {
+    "kind": "compaction-basic",
+    "target": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-compaction-basic\\lib\\index.js",
+    "version": "0.2.0-rc.2",
+    "backup": "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-base@0.2.0_7d72647997f5674abb15b4da880ed2e6\\node_modules\\@deepseek-ai\\dsh-compaction-basic\\lib\\index.js.orig-0.2.0-rc.2",
+    "beforeSha256": "b7ac52f20a36430cf01a66b3a36f23a48ffdb22708d714dbe1fff541b5df4ec5",
+    "afterSha256": "90525616ed195f679e9a3721d53b7bd0b240d94c83c2a69ebc31d7d4b492ab78",
+    "at": "2026-10-25T17:52:15.296Z",
+    "result": "applied"
+  }
+]
