@@ -4,17 +4,29 @@
     启动前自检：自动重打内核补丁（pnpm install / 插件更新会整包覆盖 lib 文件，
     把补丁冲掉；不重打就会复发"历史加载失败"等事故）。
 
-    覆盖三套补丁：
+    覆盖的补丁：
       1) tools\patch-agent-loop.mjs apply
-         agent-loop / compaction-basic / dsh-tools 的 P4 补丁（软切预算、熔断、
+         agent-loop / compaction-basic / dsh-tools 的 P4/P5 补丁（软切预算、熔断、
          自定义事件带 ignorable 等）
-      2) tools\patch-session-append-ignorable.mjs
-         dsh-session 的 Session.append 支持 opts.ignorable
+      2) tools\patch-softcut-port-022.mjs apply
+         给 0.2.2 内核重新补回 agent/soft-cut（生成中途截停）。旧方案是整文件替换
+         0.2.0-rc.2 的 golden 内核（SHA-256 钉死），升级后无法自动补回；新方案只在
+         chunk 循环里派发 waterfall + 独立 softCutAbort，锚点失效时直接报 fail。
       3) tools\patch-session-format-unknown-events.mjs
-         session-format-v3-to-v4 的 restoreReleasedV4Artifact() 对未知事件类型
-         一律视为 ignorable（插件写的事件，内核永远不认识；旧会话里没 ignorable
-         字段的插件事件不该被拒绝）。不修 → 任何一个带插件事件的坏会话都能在
-         workspace 初始化时卡整个工作区
+         format-v3-to-v4 的 restoreReleasedV4Artifact() 放行未知事件类型（一律视为
+         ignorable）。插件事件（cot-anchor 的 trace/* 等）不在内核 KNOWN 表里且历史
+         写入没带 ignorable，缺这条补丁会让含这种事件的会话整个 resume 失败
+         （gateway/internal）→ 记忆中枢反复弹窗、「同意并建立」无效。
+
+    2026-11-27（宿主 0.2.2-rc.5）收敛：
+      - dsh-session 原生支持 SessionEvent.ignorable（lib/index.js 的 append 契约与
+        known-event-types 已内置），tools\patch-session-append-ignorable.mjs 退休；
+      - dsh-session-format-v3-to-v4 仍然存在（只是不再被顶层 node_modules 直接链接，
+        住在多个父包的 .pnpm 虚拟目录里，同一 inode 硬链接），未知事件放行补丁必须
+        保留，工具已改为扫描 .pnpm 全量副本；
+      - 内核 agent-loop 的 soft-cut 预算/abortTurn/transition 旧块已不存在，P4/P5 由
+        patch-agent-loop.mjs 按内核文本自动跳过，仅保留 p6-blocked-reason 等仍有效的块；
+        「生成中途截停」改由 patch-softcut-port-022.mjs 用 0.2.2 原生能力重建。
 
     输出：-Silent 时只返回结果对象；返回字段：
         FixedItems  string[]  本次新打/升级的目标
@@ -85,15 +97,13 @@ $steps += Invoke-PatchStep -Label '内核 P4 补丁（agent-loop/compaction/tool
     (Join-Path $DshRoot 'tools\patch-agent-loop.mjs'), 'apply', '--yes'
 )
 
-$appendTool = Join-Path $DshRoot 'tools\patch-session-append-ignorable.mjs'
-if (Test-Path -LiteralPath $appendTool) {
-    $steps += Invoke-PatchStep -Label 'dsh-session append ignorable' -Arguments @($appendTool)
-}
+$steps += Invoke-PatchStep -Label '生成中途截停 soft-cut 端口（0.2.2）' -Arguments @(
+    (Join-Path $DshRoot 'tools\patch-softcut-port-022.mjs'), 'apply', '--yes'
+)
 
-$fmtTool = Join-Path $DshRoot 'tools\patch-session-format-unknown-events.mjs'
-if (Test-Path -LiteralPath $fmtTool) {
-    $steps += Invoke-PatchStep -Label 'session-format unknown events' -Arguments @($fmtTool)
-}
+$steps += Invoke-PatchStep -Label '会话格式未知事件放行（记忆中枢加载）' -Arguments @(
+    (Join-Path $DshRoot 'tools\patch-session-format-unknown-events.mjs')
+)
 
 $allFixed = @()
 $anyFailed = $false

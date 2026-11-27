@@ -13,20 +13,40 @@
 //   TypeError: surfaceMetadataSnapshot is not a function；带逗号时是裸括号表达式，
 //   语法错误。两者都让建会话后第一条事件 append 失败，记忆中枢永远建不起来。
 //   本版会自愈这两种坏形态。
-import { readFileSync, writeFileSync } from "node:fs";
+//
+// 2026-10-29 根因修复：旧版硬编码 pnpm store 的版本哈希路径
+//   （@deepseek-ai+dsh-session@0._c9dee8de...），DSH 升级后哈希一变路径就不存在，
+//   补丁静默 skip 而不是报错，自检链也不报失败→补丁丢失→auto-memory 插件事件
+//   无 ignorable 标记→会话加载失败复发。本版用 createRequire 动态 resolve。
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
 
-const root = process.env.DSH_SESSION_ROOT ??
-  "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-session@0._c9dee8deba3bd498ce58eb9c566c157f\\node_modules\\@deepseek-ai\\dsh-session";
+// —— 动态解析 dsh-session 根目录 ——
+let root;
+if (process.env.DSH_SESSION_ROOT) {
+  root = resolve(process.env.DSH_SESSION_ROOT);
+} else {
+  // 从 D:\dsh 的 node_modules 上下文去 resolve dsh-session 的 package.json
+  // 这样无论 pnpm store 路径里的版本哈希怎么变都能找到正确位置
+  const requireFromDsh = createRequire(resolve("D:\\dsh\\package.json"));
+  const pkgPath = requireFromDsh.resolve("@deepseek-ai/dsh-session/package.json");
+  root = dirname(pkgPath);
+}
 
 const MARKER_BARE = "(surfaceOpts?.ignorable === true ? { ignorable: true } : {})";
 const MARKER = "..." + MARKER_BARE; // 必须带展开前缀
-const files = [`${root}\\lib\\index.js`, `${root}\\lib\\types\\index.js`];
+const files = [join(root, "lib", "index.js"), join(root, "lib", "types", "index.js")];
+
+console.log(`[patch] dsh-session root: ${root}`);
 
 let patched = 0;
+let missing = 0;
 for (const f of files) {
+  if (!existsSync(f)) { console.error(`MISSING ${f}`); missing++; continue; }
   let text;
-  try { text = readFileSync(f, "utf8"); } catch (e) { console.error(`skip ${f}: ${e.message}`); continue; }
+  try { text = readFileSync(f, "utf8"); } catch (e) { console.error(`skip ${f}: ${e.message}`); missing++; continue; }
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
   let changed = false;
@@ -68,5 +88,6 @@ for (const f of files) {
   console.log(`[patched] ${f} at line ${i + 1} (+${out.length - text.length} bytes)`);
 }
 
+if (missing > 0) { console.error(`FAIL: ${missing} file(s) missing`); process.exit(2); }
 if (patched === 0) console.log("no file needed patching");
 console.log(`done: ${patched} file(s) patched/healed`);

@@ -217,17 +217,41 @@ $sourceFile = Join-Path (Join-Path $DshRoot $PkgRel) $sourceRel
 # ── 候选目标路径列表：所有可能被 runtime require.resolve 命中的 session-controller ──
 # 真实运行路径可能不止一处：pnpm workspace node_modules、全局 npm dsh 安装内嵌依赖、
 # 以及用户 profile 目录下若单独装了的那份。全部枚举出来逐处 patch，幂等性由 marker 保证。
+# 2026-11-27（宿主 0.2.2-rc.5）：仓库根改用 pnpm isolated linker，顶层
+# node_modules\@deepseek-ai\<pkg> 只剩直接依赖 dsh，运行期副本实际住在
+# .pnpm\<父包>\node_modules\@deepseek-ai\dsh-api-session-controller。同一份文件被多个
+# 父包各自硬链接，只有全部副本都打上补丁才能保证浏览器加载到的那份生效，故这里把
+# .pnpm 下的所有副本一并枚举。
 $globalNpmRoot = Join-Path $env:APPDATA 'npm\node_modules\@deepseek-ai\dsh\node_modules\@deepseek-ai\dsh-api-session-controller'
 $profileRoot   = Join-Path $env:USERPROFILE '.dsh\profiles\web\node_modules\@deepseek-ai\dsh-api-session-controller'
 $workspaceRoot = Join-Path $DshRoot $PkgRel
-$targetRoots   = @($workspaceRoot, $globalNpmRoot, $profileRoot) | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $_ $clientRel)) } | Select-Object -Unique
 
-Write-Line ("  候选目标路径：{0} 处" -f $targetRoots.Count) 'DarkGray'
-$targetRoots | ForEach-Object { Write-Line ("    · {0}" -f $_) 'DarkGray' }
+$targetFiles = @()
+foreach ($root in @($workspaceRoot, $globalNpmRoot, $profileRoot)) {
+    if (-not $root) { continue }
+    $f = Join-Path $root $clientRel
+    if (Test-Path -LiteralPath $f) { $targetFiles += $f }
+}
+$pnpmRoot = Join-Path $DshRoot 'node_modules\.pnpm'
+if (Test-Path -LiteralPath $pnpmRoot) {
+    foreach ($pkgDir in (Get-ChildItem -LiteralPath $pnpmRoot -Directory -Force -ErrorAction SilentlyContinue)) {
+        $f = Join-Path $pkgDir.FullName ('node_modules\@deepseek-ai\dsh-api-session-controller\' + $clientRel)
+        if (Test-Path -LiteralPath $f) { $targetFiles += $f }
+    }
+}
+$targetFiles = @($targetFiles | Select-Object -Unique)
+
+$clientFile = if ($targetFiles.Count -gt 0) { $targetFiles[0] } else { Join-Path $workspaceRoot $clientRel }
+# 包根 = <pkg>\lib\client.js 上两级；源码文件只存在于包根下。
+$pkgRoot = Split-Path -Parent (Split-Path -Parent $clientFile)
+$sourceFile = Join-Path $pkgRoot $sourceRel
+
+Write-Line ("  候选目标路径：{0} 处" -f $targetFiles.Count) 'DarkGray'
+$targetFiles | ForEach-Object { Write-Line ("    · {0}" -f $_) 'DarkGray' }
 
 # ------------------------------------------------------------------ 体检 ---
 $health = [ordered]@{
-    ClientFileFound    = (Test-Path -LiteralPath $clientFile)
+    ClientFileFound    = ($targetFiles.Count -gt 0)
     Patched            = $false
     OldPatchPresent    = $false
     CurrentMaxMessages = $null
@@ -245,7 +269,10 @@ if (-not $health.ClientFileFound) {
 }
 
 $clientText = Read-NormalizedText -Path $clientFile
-$health.Patched = $clientText.Contains($PatchMarker)
+# 只有所有副本都带 marker 才算已打补丁；否则按未打处理（pnpm 重装会重新硬链接、
+# 让部分副本回退到 store 原版）。
+$unpatchedCopies = @($targetFiles | Where-Object { -not (Read-NormalizedText -Path $_).Contains($PatchMarker) })
+$health.Patched = ($unpatchedCopies.Count -eq 0)
 # v3 升版：旧版 marker（v1/v2）是新版 marker（v3）的前缀，必须先判新版、再判旧版。
 $health.OldPatchPresent = (-not $health.Patched) -and $clientText.Contains($OldPatchMarker)
 $w = Get-CurrentWindow -Text $clientText
@@ -258,7 +285,8 @@ $health.ResidentMaxMB      = $(if ($null -eq $w.ResidentMaxBytes) { $null } else
 # ------------------------------------------------------------------ 还原 ---
 if ($Restore) {
     $restored = @()
-    foreach ($f in @($clientFile, $sourceFile)) {
+    foreach ($f in @($targetFiles + $sourceFile)) {
+        if (-not $f) { continue }
         $bak = $f + $BackupSuffix
         if (-not (Test-Path -LiteralPath $bak)) { continue }
         if (-not (Test-Path -LiteralPath $f)) { continue }
@@ -286,6 +314,23 @@ if ($Status) {
 if ($health.Patched) {
     # 已经打过补丁：不写盘、不报噪音，把体检结果带回去供启动器打印。
     return [pscustomobject]$health
+}
+# 主副本已打、部分副本被 pnpm 重装回退（硬链接被还原成 store 原版）：
+# 直接把主副本内容同步过去，不再重跑锚点（锚点已被第一处替换消费）。
+if ($clientText.Contains($PatchMarker)) {
+    $synced = 0
+    foreach ($extra in $unpatchedCopies) {
+        try {
+            $bak = $extra + $BackupSuffix
+            if (-not (Test-Path -LiteralPath $bak)) { Copy-Item -LiteralPath $extra -Destination $bak -Force }
+            Write-BreakingHardlink -Path $extra -Text $clientText
+            $synced += 1
+        } catch {
+            Write-Line ("  [注意] 对话历史窗口：副本同步失败 {0}：{1}" -f $extra, $_.Exception.Message) 'DarkYellow'
+        }
+    }
+    Write-Line ("  [已修] 对话历史窗口：同步 {0} 个运行期副本" -f $synced) 'Yellow'
+    return [pscustomobject]@{ FixedItems = @("对话历史窗口副本同步：{0} 处" -f $synced) }
 }
 # ------------------------------------------------------------------ 升版 ---
 # 检测到旧版（v1/v2 marker）补丁：先按 .dsh-orig 还原成上游原样，再按 v3 流程重打。
@@ -616,6 +661,24 @@ if (-not (Test-Path -LiteralPath ($clientFile + $BackupSuffix))) {
 }
 
 Write-BreakingHardlink -Path $clientFile -Text $workingA
+
+# 其余运行期副本逐个落盘（各自有独立 inode，只有全部改到浏览器才一定拿到补丁）。
+$extraWritten = 0
+foreach ($extra in @($targetFiles | Where-Object { $_ -ne $clientFile })) {
+    try {
+        if ((Read-NormalizedText -Path $extra).Contains($PatchMarker)) { continue }
+        $bak = $extra + $BackupSuffix
+        if (-not (Test-Path -LiteralPath $bak)) { Copy-Item -LiteralPath $extra -Destination $bak -Force }
+        Write-BreakingHardlink -Path $extra -Text $workingA
+        $extraWritten += 1
+    } catch {
+        Write-Line ("  [注意] 对话历史窗口：副本写入失败 {0}：{1}" -f $extra, $_.Exception.Message) 'DarkYellow'
+    }
+}
+if ($extraWritten -gt 0) {
+    Write-Line ("  [已修] 对话历史窗口：同步 {0} 个运行期副本" -f $extraWritten) 'Yellow'
+    $fixedItems += ('运行期副本同步：{0} 处' -f $extraWritten)
+}
 
 # 写完立刻复核：值必须真的进去了，且硬链接必须只剩自己。
 $verifyA = Read-NormalizedText -Path $clientFile

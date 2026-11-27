@@ -51,7 +51,7 @@ function Get-PnpmCommand {
 }
 
 function Test-ProfileNodeModulesHealth {
-    param([string]$NodeModulesPath, [int]$MinDirs)
+    param([string]$NodeModulesPath, [int]$MinDirs, [string]$PackageJsonPath = '')
 
     if (-not (Test-Path -LiteralPath $NodeModulesPath)) {
         return [pscustomobject]@{ Healthy = $false; Reason = 'node_modules 目录不存在'; TopDirs = 0; HasModulesYaml = $false }
@@ -63,6 +63,36 @@ function Test-ProfileNodeModulesHealth {
     if (-not $hasYaml) {
         return [pscustomobject]@{ Healthy = $false; Reason = '.modules.yaml 缺失'; TopDirs = $topDirs; HasModulesYaml = $false }
     }
+
+    # 布局差异（2026-11-27）：新版 pnpm 默认 isolated linker，顶层 node_modules 只链
+    # 直接依赖（docrev022-compat 只有 dsh-doc-review，顶层就是 3 个条目 + .bin/.pnpm），
+    # 旧 hoisted 布局才是 100+。死守"顶层 < 20 即损坏"会让 isolated profile 每次启动
+    # 都被误判、反复重建并堆积 node_modules.bak-broken-*。改为按 .modules.yaml 的
+    # nodeLinker 分流：isolated 校验 package.json 的直接依赖是否都在位；hoisted 保留旧阈值。
+    $linker = 'unknown'
+    try {
+        $yamlText = Get-Content -LiteralPath (Join-Path $NodeModulesPath '.modules.yaml') -Raw -Encoding UTF8
+        if ($yamlText -match '"nodeLinker":\s*"([A-Za-z]+)"') { $linker = $Matches[1] }
+    } catch { }
+
+    if ($linker -eq 'isolated') {
+        if ([string]::IsNullOrWhiteSpace($PackageJsonPath) -or -not (Test-Path -LiteralPath $PackageJsonPath)) {
+            return [pscustomobject]@{ Healthy = $true; Reason = 'OK (isolated, 无 package.json 可校验)'; TopDirs = $topDirs; HasModulesYaml = $hasYaml }
+        }
+        $deps = @()
+        try {
+            $pkg = Get-Content -LiteralPath $PackageJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($null -ne $pkg.dependencies) { $deps = @($pkg.dependencies.PSObject.Properties.Name) }
+        } catch {
+            return [pscustomobject]@{ Healthy = $false; Reason = "package.json 解析失败：$($_.Exception.Message)"; TopDirs = $topDirs; HasModulesYaml = $hasYaml }
+        }
+        $missing = @($deps | Where-Object { -not (Test-Path -LiteralPath (Join-Path $NodeModulesPath $_)) })
+        if ($missing.Count -gt 0) {
+            return [pscustomobject]@{ Healthy = $false; Reason = ("isolated 布局缺少直接依赖：" + ($missing -join ', ')); TopDirs = $topDirs; HasModulesYaml = $hasYaml }
+        }
+        return [pscustomobject]@{ Healthy = $true; Reason = 'OK (isolated)'; TopDirs = $topDirs; HasModulesYaml = $hasYaml }
+    }
+
     if ($topDirs -lt $MinDirs) {
         return [pscustomobject]@{ Healthy = $false; Reason = "顶层目录仅 $topDirs（阈值 $MinDirs）"; TopDirs = $topDirs; HasModulesYaml = $hasYaml }
     }
@@ -146,7 +176,7 @@ function Repair-ProfileNodeModules {
     }
 
     # 验证
-    $verify = Test-ProfileNodeModulesHealth -NodeModulesPath $nodeModulesPath -MinDirs $MinTopLevelDirs
+    $verify = Test-ProfileNodeModulesHealth -NodeModulesPath $nodeModulesPath -MinDirs $MinTopLevelDirs -PackageJsonPath $packageJson
     if (-not $verify.Healthy) {
         return [pscustomobject]@{
             Success = $false
@@ -193,7 +223,7 @@ foreach ($profile in $profiles) {
     $profileNm  = Join-Path $profileDir 'node_modules'
     $label      = $profile.Name
 
-    $health = Test-ProfileNodeModulesHealth -NodeModulesPath $profileNm -MinDirs $MinTopLevelDirs
+    $health = Test-ProfileNodeModulesHealth -NodeModulesPath $profileNm -MinDirs $MinTopLevelDirs -PackageJsonPath (Join-Path $profileDir 'package.json')
 
     $needRepair = $ForceProfile.IsPresent -or -not $health.Healthy
     if (-not $needRepair) {

@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url'
 
 const PATCH_MARKER = '/* @local-patch no-progress-guard */'
 const STAGE2_MARKER = '/* @local-patch p4-governor-reject */'
-const TEMPLATE_VERSION = '0.2.0-rc.2'
+const TEMPLATE_VERSION = '0.2.2-rc.5'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const TEMPLATE_PATH = join(HERE, 'patches', 'goal-round-driver.no-progress.rc2.js')
 const HASH_LOG_DIR = join(HERE, 'patches')

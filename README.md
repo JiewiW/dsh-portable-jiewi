@@ -2,7 +2,9 @@
 
 本机定制 DSH 的可复现配方。**私有仓库**——只提交配置、补丁源和引导脚本，不提交任何依赖包体、会话数据或凭据。
 
-clone 后在另一台 Windows 机器上跑一条命令，即可重建与原环境一致的 DSH 运行环境（Windows + PowerShell + Node.js v24.x + pnpm + Git）。前置工具需自行安装，另有 3 处账号 ID 占位符需回填（见第 4 步）。
+> **分支说明（2026-11-27 起）**：`main` 承载当前 `0.2.2-rc.5` 配方；`0.2.0-rc2` 分支冻结保存旧 rc2 配方，仅供旧机器回退。两个分支不兼容，切换前请确认目标机器的 DSH 引擎版本。
+
+clone `main` 后在另一台 Windows 机器上跑一条命令，即可重建与当前主环境一致的 DSH（Windows + PowerShell + Node.js v24.x + pnpm + Git）。前置工具需自行安装，另有 3 处账号 ID 占位符需回填（见第 4 步）。
 
 ## 快速开始
 
@@ -14,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 
 `bootstrap.ps1` 会自动完成：
 
-1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.2.0-rc.2` + `node-pty`）；
+1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.2.2-rc.5` + `node-pty`）；
 2. 把 `profile/` 的配置同步到 `~/.dsh/profiles/web`（不动已有 node_modules 与会话数据）；
 3. 在该 profile 内 `pnpm install`，按锁文件安装全部插件；
 4. 调用 `DSH.ps1` 的自检链，自动重打所有内核/插件补丁——**补丁零手工操作**。

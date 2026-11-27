@@ -1,35 +1,38 @@
 # 本机 DSH 与官方仓库的差异调研
 
-调研日期：2026-11-26。结论：本机 DSH 与官方 `deepseek-ai/deepseek-harness` **不是同一个东西**——官方是源码 monorepo，本机是被深度改造过的 npm 运行时安装。
+> 更新：2026-11-27。当前 `main` 分支对应 `@deepseek-ai/dsh@0.2.2-rc.5`；`0.2.0-rc2` 分支保存 rc2 历史配方。
+
+结论：本机 DSH 与官方 `deepseek-ai/deepseek-harness` **不是同一个东西**——官方是源码 monorepo，本机是被深度改造过的 npm 运行时安装。
 
 ## 1. 版本与形态
 
-| 维度 | 官方仓库 | 本机 DSH |
+| 维度 | 官方仓库 | 本机 DSH（main） |
 |---|---|---|
 | 仓库 | `deepseek-ai/deepseek-harness` | `/d/dsh` 不是 git 仓库 |
 | 形态 | 完整 pnpm monorepo（packages/apps/python/native/website） | npm 安装式 runtime |
-| 根版本 | `0.2.3-alpha.2`（master） | `@deepseek-ai/dsh@0.2.0-rc.2` |
-| npm dist-tags | latest/next=`0.2.2-rc.5`，alpha=`0.2.3-alpha.2` | 落后约 2 个小版本 |
+| 根版本 | `0.2.3-alpha.2`（master） | `@deepseek-ai/dsh@0.2.2-rc.5` |
+| npm dist-tags | latest/next=`0.2.2-rc.5`，alpha=`0.2.3-alpha.2` | 与 latest/next 一致 |
 | 许可 | MIT (c) 2026 DeepSeek | 继承上游 MIT |
 
 ## 2. 三类核心差异
 
 ### 2.1 内核就地补丁（最本质）
 
-- `agent-loop/lib/index.js` 被打了 `DSH-SOFT-CUT-PORT` 与 `p4/p5/p6` 系列补丁：软切无限预算、熔断/熔断压力、blocked-reason、kind/undef guard、abort-turn 等（30+ 个标记块）。
-- 事实源是 `tools/patch-agent-loop.mjs`；因 pnpm 升级会覆盖源码，靠 `DSH-fix-kernel-patches.ps1`、`DSH-fix-softcut-unlimited.ps1`、`DSH-fix-silent-blocked.ps1` 在每次启动时重打。
-- 另有会话窗口 500→60、编码残留隔离、插件脚本 BOM 规范化、profile junction / shadowed-deps 修复等十余个 `DSH-fix-*.ps1`，全部挂在 `DSH.ps1` 自检链。
+- `agent-loop/lib/index.js` 等内核文件被就地打补丁：熔断/熔断压力、blocked-reason、kind/undef guard、abort-turn、P6 blocked-reason 等。
+- **rc5 变化**：上游 0.2.2 已从 `dsh-agent-loop` 移除 soft-cut 机构（无限预算成为上游默认行为），composer 也重写为原生 placeholder，`patch-claim-split-tail-style.ps1` 的旧锚点不再匹配；`DSH.ps1` 自检链中对应项已 retire（脚本保留供旧机器用）。
+- 事实源是 `tools/patch-agent-loop.mjs` 等；pnpm 升级会覆盖源码，靠 `DSH.ps1` 自检链在每次启动时重打。
+- 另有会话窗口、编码残留隔离、插件 junction / shadowed-deps 修复、session-kit route-guard 兼容等 `DSH-fix-*.ps1`，全部挂在 `DSH.ps1` 自检链。
 
 ### 2.2 第三方插件（官方版没有）
 
-- web profile（1.1G，98 个 scoped 包）包含 `@linxin666/dsh-web-all`、`@a9i5k4/dsh-auto-memory@3.3.15`、`dsh-session-kit@6.1.0`、`dsh-connect-workbuddy/trae`、qoder-connect、side-coder、skill-quality-gate 等。
-- 自研插件：`dsh-cot-anchor@0.4.7`、`dsh-derive-watcher@0.4.3`、`dsh-doc-review@0.3.6`、`dsh-injection-tune@0.6.2`、`dsh-step-governor@0.3.0`，以及 JiewiW 名下多个 GitHub 插件。
-- `billion-context` 为自定义 fork（分支 `improved/bcdsh-quote-fidelity`，commit `2cf0e92`），npm registry 无该版本，必须指向 GitHub。
+- web profile（1.1G，98 个 scoped 包）包含 `@linxin666/dsh-web-all`、`@a9i5k4/dsh-auto-memory`、`dsh-session-kit`、`dsh-connect-workbuddy/trae`、qoder-connect、side-coder、skill-quality-gate 等。
+- 自研插件：`dsh-cot-anchor`、`dsh-derive-watcher`、`dsh-doc-review`、`dsh-injection-tune`、`dsh-step-governor`，以及 JiewiW 名下多个 GitHub 插件。
+- `billion-context` 为自定义 fork，npm registry 无该版本，必须指向 GitHub。
 - 插件包体不入库，只在 profile 清单/锁文件中记录版本。
 
 ### 2.3 运行数据（必须排除）
 
-- 69 个根目录会话 `.jsonl`、`.doc-review/`、`.dsh-memory/`、`.~` 配置，以及 `/d` 下的明文 API key 文件。全部由 `.gitignore` 排除。
+- 会话 `.jsonl`、`.doc-review/`、`.dsh-memory/`、`.~` 配置，以及明文 API key 文件。全部由 `.gitignore` 排除。
 
 ## 3. 打包可行性与边界
 
@@ -40,4 +43,4 @@
 
 ## 4. 还原方式
 
-见仓库根目录 `bootstrap.ps1`。设计目标：clone 后一条命令，自动完成依赖安装、profile 部署、插件安装和补丁重打，无需任何手工修补。
+见仓库根目录 `bootstrap.ps1`。clone `main` 后一条命令，自动完成依赖安装、profile 部署、插件安装和补丁重打。旧 rc2 配方请 checkout `0.2.0-rc2` 分支。

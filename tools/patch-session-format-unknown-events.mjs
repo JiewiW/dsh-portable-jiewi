@@ -1,78 +1,119 @@
-// 幂等补丁：format-v3-to-v4 的 restoreReleasedV4Artifact() 对未知事件类型做 ignorable 检查
-// 只在 event["ignorable"] === true 时放过，undefined 视为非 ignorable → 抛 SessionFormatUnsupportedMigrationError。
+// 幂等补丁：让「插件写的未知事件类型」在会话读取时按 ignorable 处理。
 //
-// 根因：DSH 内核事件全部注册在 KNOWN_SESSION_EVENT_TYPES 里；只有插件会产生未知类型。
-// ignorable 补丁打之前（或 pnpm 升级冲掉之后）写的插件事件 envelope 里根本没有 ignorable 字段，
-// undefined !== true → 被误判为非法 → 整个会话加载失败 → 如果这个会话在 workspace 初始化时被扫描
-// （哪怕归档了），没有 try/catch 隔离 → 整个工作区卡主 → auto-memory 初始化卡主 → 
-// 记忆中枢界面反复弹、点了"同意并建立"也无效。
+// 根因：内核只认识 KNOWN_SESSION_EVENT_TYPES 里的类型；插件（cot-anchor 的 trace/* 等）
+// 事件天然不在表内，历史写入时又没带 ignorable 字段。读取侧有两道闸会直接拒绝整条日志：
+//   1) dsh-session-persistence  validateStoredEvents()
+//      → SessionFormatUnsupportedError: contains event type "trace/scan" ... refusing to interpret the log
+//   2) dsh-session-format-v3-to-v4  restoreReleasedV4Artifact()（迁移路径）
+//      → SessionFormatUnsupportedMigrationError: format v4 contains unknown event type ...
+// 任一触发都会让会话 resume 失败（api-session-controller 报 gateway/internal），
+// auto-memory 的「记忆中枢」会话因此永远 load 不了 → 弹窗反复出现、点「同意并建立」无效。
 //
-// 修复：直接跳过 ignorable 要求 — 未知事件类型本身就只可能是插件写的，一律视为 ignorable。
-// 内核生命周期关系校验在 assertReleasedV4Relationships 里已经有 knownEventTypes.has 守卫，
-// 未知类型不会被污染。
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+// 修复：未知类型只可能来自插件，读取时补上 ignorable: true（读取路径本来就允许原地
+// 改写事件数组），后续校验按「未知 ignorable 记录」放行、永不进入模型可见层。
+//
+// 2026-11-27（0.2.2-rc.5）：pnpm isolated 布局下这些包不在仓库顶层 node_modules，
+// 而住在多个父包的 .pnpm 虚拟目录里（同一 inode 硬链接）。因此扫描 .pnpm 全量副本
+// 逐个打补丁 + node --check 语法校验；锚点失配直接 [fail]，避免静默失效。
+import { readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
 
-// 动态定位 dsh-session-format-v3-to-v4 包（版本哈希会随升级变）
-let root;
-if (process.env.DSH_FORMAT_V3TOV4_ROOT) {
-  root = resolve(process.env.DSH_FORMAT_V3TOV4_ROOT);
-} else {
-  const requireFromDsh = createRequire(resolve("D:\\dsh\\package.json"));
-  const pkgPath = requireFromDsh.resolve("@deepseek-ai/dsh-session-format-v3-to-v4/package.json");
-  root = dirname(pkgPath);
+const HERE = dirname(fileURLToPath(import.meta.url));
+const DS_ROOT = resolve(HERE, "..");
+const PNPM_DIR = join(DS_ROOT, "node_modules", ".pnpm");
+
+const RULES = [
+	{
+		name: "session-persistence",
+		rel: join("node_modules", "@deepseek-ai", "dsh-session-persistence", "lib", "index.js"),
+		marker: "patched: unknown event = plugin, always ignorable (persistence)",
+		orig: /if \(!KNOWN_SESSION_EVENT_TYPES\.has\(event\.type\) && event\.ignorable !== true\) throw unsupported\(`session "\$\{meta\.id\}" contains event type "\$\{event\.type\}" \(seq \$\{event\.seq\}\) unknown to this harness and not marked ignorable; refusing to interpret the log — it was likely written by a newer harness`, location\);/,
+		patch:
+			`if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) { /* patched: unknown event = plugin, always ignorable (persistence) */ event.ignorable = true; }`,
+	},
+	{
+		name: "session-format-v3-to-v4",
+		rel: join("node_modules", "@deepseek-ai", "dsh-session-format-v3-to-v4", "lib", "index.js"),
+		marker: "patched: unknown event = plugin, always ignorable (format)",
+		orig: /if \(!knownEventTypes\.has\(event\.type\) && event\["ignorable"\] !== true\) throw new SessionFormatUnsupportedMigrationError\(`format v4 contains unknown event type \$\{JSON\.stringify\(event\.type\)\} at seq \$\{index\}`\);/,
+		patch:
+			`if (!knownEventTypes.has(event.type)) { /* patched: unknown event = plugin, always ignorable (format) */ if (event["ignorable"] !== true) event["ignorable"] = true; }`,
+	},
+];
+
+function discover(rel) {
+	if (!existsSync(PNPM_DIR)) return [];
+	const files = [];
+	for (const entry of readdirSync(PNPM_DIR, { withFileTypes: true })) {
+		if (!entry.isDirectory()) continue;
+		const file = join(PNPM_DIR, entry.name, rel);
+		if (existsSync(file)) files.push(file);
+	}
+	return files;
 }
 
-const target = join(root, "lib", "index.js");
-console.log(`[patch] session-format-v3-to-v4 root: ${root}`);
-
-if (!existsSync(target)) {
-  console.error(`MISSING ${target}`);
-  process.exit(2);
+function syntaxCheck(text) {
+	const probe = join(tmpdir(), `fmt-probe-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
+	writeFileSync(probe, text, "utf8");
+	try {
+		const result = spawnSync(process.execPath, ["--check", probe], { encoding: "utf8" });
+		if (result.status !== 0) {
+			return { ok: false, detail: `${result.stdout ?? ""}${result.stderr ?? ""}`.trim().split("\n").slice(0, 6).join("\n") };
+		}
+		return { ok: true };
+	} finally {
+		try { unlinkSync(probe); } catch { }
+	}
 }
 
-let text = readFileSync(target, "utf8");
+let already = 0;
+const fixed = [];
+const failures = [];
 
-// 原始：
-//   if (!knownEventTypes.has(event.type) && event["ignorable"] !== true) throw new SessionFormatUnsupportedMigrationError(`format v4 contains unknown event type ${JSON.stringify(event.type)} at seq ${index}`);
-// 替换为（幂等：MARKER 已存在时跳过）：
-//   if (!knownEventTypes.has(event.type)) { /* patched: unknown event = plugin, always ignorable */ }
-const ORIG_PATTERN =
-  /if \(!knownEventTypes\.has\(event\.type\) && event\["ignorable"\] !== true\) throw new SessionFormatUnsupportedMigrationError\(`format v4 contains unknown event type \$\{JSON\.stringify\(event\.type\)\} at seq \$\{index\}`\);/;
-const PATCHED_LINE =
-  `if (!knownEventTypes.has(event.type)) { /* patched: unknown event = plugin, always ignorable */ }`;
-
-if (text.includes("patched: unknown event = plugin, always ignorable")) {
-  console.log("[ok] already patched");
-  process.exit(0);
+for (const rule of RULES) {
+	const files = discover(rule.rel);
+	if (files.length === 0) {
+		failures.push(`${rule.name}: 未找到（node_modules/.pnpm 下无匹配文件）`);
+		continue;
+	}
+	for (const file of files) {
+		let text;
+		try {
+			text = readFileSync(file, "utf8");
+		} catch (error) {
+			failures.push(`${rule.name} ${file}: 读取失败 ${error.message}`);
+			continue;
+		}
+		if (text.includes(rule.marker) || text.includes("patched: unknown event = plugin, always ignorable")) {
+			already += 1;
+			continue;
+		}
+		if (!rule.orig.test(text)) {
+			failures.push(`${rule.name} ${file}: 锚点未命中（内核读取校验结构可能又变了），拒绝改写`);
+			continue;
+		}
+		const next = text.replace(rule.orig, rule.patch);
+		const check = syntaxCheck(next);
+		if (!check.ok) {
+			failures.push(`${rule.name} ${file}: 打补丁后语法错误，已放弃写入\n${check.detail}`);
+			continue;
+		}
+		try {
+			writeFileSync(file, next, "utf8");
+			fixed.push(`${rule.name} ${file}`);
+		} catch (error) {
+			failures.push(`${rule.name} ${file}: 写入失败 ${error.message}`);
+		}
+	}
 }
 
-const match = text.match(ORIG_PATTERN);
-if (!match) {
-  console.error("FAIL: anchor pattern not found (DSH 版本可能变了，需要重新审)");
-  process.exit(2);
+for (const item of fixed) console.log(`[session-format] patched: ${item}`);
+if (already > 0) console.log(`[session-format] ok already patched: ${already} 处`);
+if (failures.length > 0) {
+	for (const failure of failures) console.error(`[fail] ${failure}`);
+	process.exit(2);
 }
-
-text = text.replace(ORIG_PATTERN, PATCHED_LINE);
-
-// 自愈：如果已经被打坏（比如上次手动打补丁时只替换了 ignorable 检查但没删 throw 语句），
-// 检查是不是有坏形态存在
-if (text.match(/event\["ignorable"\]\s*!==\s*true/) && !text.includes("patched:")) {
-  console.error("FAIL: found ignorable !== true but patched marker missing");
-  process.exit(2);
-}
-
-writeFileSync(target, text, "utf8");
-
-// 语法校验
-try {
-  execFileSync(process.execPath, ["--check", target], { stdio: "pipe" });
-} catch (e) {
-  console.error(`FAIL syntax check after patch: ${e.message}`);
-  process.exit(2);
-}
-
-console.log(`[patched] ${target}`);
-console.log("done: 1 file patched");
+process.exit(0);

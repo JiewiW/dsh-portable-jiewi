@@ -41,7 +41,7 @@
 
     可移植性：
       · 补丁 2（terminal-shell-gitbash-path）的**替换目标值**由 -GitBashPath 决定，
-        默认 'D:/Git/bin/bash.exe'（正斜杠，与 profile cordis.patch.yml 里的写法一致，
+        默认 'C:/Program Files/Git/bin/bash.exe'（正斜杠，与 profile cordis.patch.yml 里的写法一致，
         否则体检的 Signature 匹配不上，会误判成 PENDING）。
       · 补丁 2 的**查找锚点**必须保持字面量 'C:/Program Files/Git/bin/bash.exe'——
         它要匹配的正是「上游/旧配置里那个错误的路径」，不是本机路径，不可参数化。
@@ -56,7 +56,7 @@
 [CmdletBinding()]
 param(
     [string]$ProfileRoot = (Join-Path $env:USERPROFILE '.dsh\profiles\web'),
-    [string]$GitBashPath = 'D:/Git/bin/bash.exe',
+    [string]$GitBashPath = 'C:/Program Files/Git/bin/bash.exe',
     [switch]$Silent,
     [switch]$Restore,
     [switch]$Status

@@ -25,7 +25,7 @@ const SEARCH_ROOTS = [
   'D:\\dsh\\node_modules\\.pnpm',
   join(os.homedir(), '.dsh', 'profiles', 'web', 'node_modules', '.pnpm'),
 ]
-const VERSION = '0.2.0-rc.2'
+const VERSION = '0.2.2-rc.5'
 
 const L = (...lines) => lines.join('\n')
 
@@ -447,6 +447,9 @@ const AGENT_LOOP_BLOCKS = [
   },
   {
     name: 'p5-soft-cut-taken',
+    // TRC-R14：已打旧模板的内核走 PRESENT_MARKER 分支，用 upgrade pair 补字段而非跳过。
+    oldClose: `\t\t\t\t\t\t\tbudgetState: { ...budgetState }\n\t\t\t\t\t\t}, { ignorable: true });`,
+    newClose: `\t\t\t\t\t\t\tbudgetState: { ...budgetState },\n\t\t\t\t\t\t\tdetector: cutDecision.detector ?? cutDecision.cutClass ?? "heuristic",\n\t\t\t\t\t\t\tthresholds: { budgetKey, budgetTotal: budgetState.total }\n\t\t\t\t\t\t}, { ignorable: true });`,
     find: L(
       '\t\t\t\t\tsoftCutDecision = cutDecision;',
       '\t\t\t\t\tbudgetState[budgetKey] += 1;',
@@ -466,7 +469,9 @@ const AGENT_LOOP_BLOCKS = [
       '\t\t\t\t\t\t\tstep,',
       '\t\t\t\t\t\t\tcutClass: cutDecision.cutClass ?? "heuristic",',
       '\t\t\t\t\t\t\tbudgetKey,',
-      '\t\t\t\t\t\t\tbudgetState: { ...budgetState }',
+      '\t\t\t\t\t\t\tbudgetState: { ...budgetState },',
+      '\t\t\t\t\t\t\tdetector: cutDecision.detector ?? cutDecision.cutClass ?? "heuristic",',
+      '\t\t\t\t\t\t\tthresholds: { budgetKey, budgetTotal: budgetState.total }',
       '\t\t\t\t\t\t}, { ignorable: true });',
       '\t\t\t\t\t\tthis.dispatch.emit("agent/soft-cut-taken", {',
       '\t\t\t\t\t\t\tturn,',
@@ -474,6 +479,8 @@ const AGENT_LOOP_BLOCKS = [
       '\t\t\t\t\t\t\tcutClass: cutDecision.cutClass ?? "heuristic",',
       '\t\t\t\t\t\t\tbudgetKey,',
       '\t\t\t\t\t\t\tbudgetState: { ...budgetState },',
+      '\t\t\t\t\t\t\tdetector: cutDecision.detector ?? cutDecision.cutClass ?? "heuristic",',
+      '\t\t\t\t\t\t\tthresholds: { budgetKey, budgetTotal: budgetState.total },',
       '\t\t\t\t\t\t\tevidenceSeq: takenEvent.seq',
       '\t\t\t\t\t\t});',
       '\t\t\t\t\t} catch {',
@@ -758,6 +765,7 @@ const AGENT_LOOP_VERIFY = [
   '/* @local-patch p5-sticky-exempt */',
   '/* @local-patch p5-exec-budget */',
   '/* @local-patch p5-soft-cut-taken */',
+  'detector: cutDecision.detector', // TRC-R14：缺此字段即视为旧模板，必须重打注入
   'agent/soft-cut-suppressed',
   'agent/soft-cut-taken',
   'agent/abort-turn',
@@ -1077,6 +1085,34 @@ const SURVIVING_ANCHOR_SENTINELS = {
   // p5 已在位时仍执行，把无限软切打回 p4 原版。用 p5 marker 作前置哨兵拦住。
   'p4-budget-policy': '/* @local-patch p5-softcut-unlimited */',
 }
+
+// 内核版本分叉（2026-11-27，宿主 0.2.2-rc.5）：
+//   上游 0.2.2 已彻底移除 soft-cut 机制——agent-loop 里不再有 decideSoftCutBudget /
+//   shouldShortCircuitSoftCut / phase.abortTurn / transition 流，"无限软切"由上游本身
+//   满足，旧 P4/P5 补丁块在新内核上既无锚点也无语义。若仍按键重打，启动自检会在三份
+//   agent-loop 上持续报 ANCHOR DRIFT（61 条），把真正的故障淹掉。
+//   因此按目标文本自动识别：老内核照旧全量重打；新内核只保留仍然有效的
+//   p6-blocked-reason（turn 静默中断原因保留 + agent/turn-blocked 事件）。
+const NEW_KERNEL_AGENT_BLOCK_NAMES = new Set(['p6-blocked-reason'])
+const NEW_KERNEL_AGENT_VERIFY = ['/* @local-patch p6-blocked-reason */', 'agent/turn-blocked']
+
+function selectPatchPlan(kind, spec, text) {
+  if (kind === 'agent-loop' && !text.includes('decideSoftCutBudget') && !text.includes('shouldShortCircuitSoftCut')) {
+    return {
+      blocks: spec.blocks.filter((block) => NEW_KERNEL_AGENT_BLOCK_NAMES.has(block.name)),
+      verify: NEW_KERNEL_AGENT_VERIFY,
+    }
+  }
+  // dsh-tools 0.2.2 起把 deny 判定/结果物料化整体拆到 lib/pipeline.js，deny 决策的 info
+  // 原生透传到 result.error.info（`info: denialInfo`）。旧锚点所在的 lib/index.js 已不含
+  // materializeFinalResult，p4-deny-plugin-info（含 undefined 键剔除）的语义由上游覆盖，
+  // 不再重打；老内核（lib/index.js 内联 deny 构造）仍走原补丁路径。
+  if (kind === 'dsh-tools' && !text.includes('materializeFinalResult')) {
+    return { blocks: [], verify: [] }
+  }
+  return { blocks: spec.blocks, verify: spec.verify }
+}
+
 function planGroups(groups, mode) {
   let applied = 0
   let already = 0
@@ -1086,7 +1122,8 @@ function planGroups(groups, mode) {
     const { spec, version } = group
     for (const target of group.targets) {
       const text = readFileSync(target, 'utf8')
-      const verified = spec.verify.every((marker) => text.includes(marker))
+      const { blocks, verify } = selectPatchPlan(group.kind, spec, text)
+      const verified = verify.every((marker) => text.includes(marker))
       if (verified) {
         already += 1
         console.log('[' + group.kind + '] already patched: ' + target)
@@ -1094,7 +1131,7 @@ function planGroups(groups, mode) {
       }
       let nextText = text
       const problems = []
-      for (const block of spec.blocks) {
+      for (const block of blocks) {
         // 唯一需要"先于 count 判定已施加"的块：find 锚点在 replace 后仍保留（如 region 结束
         // 注释 //#endregion），对旧补丁文件重跑时 count 仍为 1，会重复插入。@local-patch 特性
         // 标记可能被多个块共用（p4-transition-mode 被 4 块共用），故这里用每块独有的产物串作
@@ -1145,7 +1182,7 @@ function planGroups(groups, mode) {
         continue
       }
       const after = readFileSync(target, 'utf8')
-      const missing = spec.verify.filter((marker) => !after.includes(marker))
+      const missing = verify.filter((marker) => !after.includes(marker))
       if (missing.length > 0) {
         copyFileSync(backup, target)
         failures.push({ target, kind: group.kind, problems: ['post-write verify missing: ' + missing.join(', ') + ' (backup restored)'] })

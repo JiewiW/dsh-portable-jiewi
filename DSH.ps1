@@ -321,6 +321,11 @@ if ($PortConflict -ne 'None') {
 # ----------------------------- 4) Startup preflight (missing scripts = skip, no aborts) ---
 if (-not $NoSelfCheck) {
     $checks = @(
+        # Idempotent. dsh-liangshen lever: a committed preset switch must update
+        # the visible mode even when the session projection lags. Re-patches lib
+        # and bundled src from a golden copy if pnpm reinstall wiped the fix.
+        # Optional: only active when <DshRoot>\backup\liangshen-lever-golden exists.
+        # @{ File = 'DSH-fix-liangshen-lever-state.ps1'; Label = 'liangshen lever reflects committed preset switch' },
         # Prerequisite: profile node_modules is the install tree for every plugin.
         # After migration or disk changes, pnpm hard links can break, resolving
         # to the old machine's paths; symptom is 20+ bundles all "skipping /
@@ -328,15 +333,30 @@ if (-not $NoSelfCheck) {
         #   1) node_modules missing  2) .modules.yaml missing  3) < 20 top-level
         #      dirs (hoisted linker normally yields 100+). On damage: rename as
         #      backup, then pnpm install --prefer-offline to rebuild.
-        # MUST be first -- all subsequent fix scripts (shadowed-deps, session-kit-
-        # memory, etc.) depend on profile node_modules already existing.
+        # Encoding repair MUST run before every other script: a duplicated BOM makes a
+        # .ps1 unparsable under PS5.1 (the second U+FEFF breaks <# / param), so any
+        # script checked before this one would fail to even load. Idempotent.
+        @{ File = 'DSH-fix-plugin-script-encoding.ps1'; Label = 'plugin .ps1 UTF-8 BOM repair' },
+        # MUST be first among the fix scripts -- all subsequent fix scripts
+        # (shadowed-deps, session-kit-memory, etc.) depend on profile node_modules
+        # already existing.
         @{ File = 'DSH-fix-profile-node-modules.ps1'; Label = 'profile node_modules health (auto-rebuild broken hard links after migration)' },
         @{ File = 'DSH-fix-profile-shadowed-deps.ps1'; Label = 'profile physical copies -> junction' },
-        @{ File = 'DSH-fix-plugin-script-encoding.ps1'; Label = 'plugin .ps1 UTF-8 BOM repair' },
         # Idempotent: zero change when already patched. pnpm upgrades overwrite
         # plugins wholesale and wipe the patch, so we re-apply it every launch.
         # This is exactly why the previous fault kept recurring.
         @{ File = 'DSH-fix-session-kit-memory.ps1'; Label = 'session-kit memory-tools disabled (avoid collision with auto-memory)' },
+        # Idempotent. session-kit 7.0.0's route-guard requires
+        # peer.principal.kind === 'owner', but principal only exists in DSH
+        # 0.2.2+ (0.2.2-rc.5 Peer ctor takes options.principal). Our host is
+        # 0.2.0-rc.2 whose OperatorPeer has only id/ctx/scope, so principal is
+        # always undefined -> every plugin route returns 403: memory dialog
+        # shows "记忆服务失败: forbidden", task dialog shows "[object Object]"
+        # (client does new Error(data.error) on an object), and the sidebar
+        # visibility toggle silently does nothing. Patch keeps the strict
+        # owner check when principal exists and defers to admit() when it is
+        # absent (old admit() already did Host/Origin + credential fencing).
+        @{ File = 'DSH-fix-session-kit-route-guard.ps1'; Label = 'session-kit route-guard owner check compatible with host lacking peer.principal' },
         # Idempotent. Patches hard-coded kernel values "how much history to pull
         # on first screen" and "how large the resident window may grow". pnpm
         # upgrades wipe it wholesale, so re-apply every launch. Consequence of
@@ -345,7 +365,7 @@ if (-not $NoSelfCheck) {
         # the page becomes fully unresponsive; while DSH is kept open history
         # only grows (longest observed session hit 6117 messages / 10 MB over
         # just 2 turns) so the page gets ever slower until a reload is forced.
-        @{ File = 'DSH-fix-chat-history-window.ps1'; Label = 'long-session first-screen window 500->60 + resident cap 2MB (v4.2: streaming pause crop + turn-align + gateway firstCursor sync; fixes "load earlier" no-op)' }
+        @{ File = 'DSH-fix-chat-history-window.ps1'; Label = 'long-session first-screen window 500->60 + resident cap 2MB (v4.2: streaming pause crop + turn-align + gateway firstCursor sync; fixes "load earlier" no-op)' },
         # Idempotent: zero change when no residue. Removes plaintext .jsonl
         # leftovers (opposite of the backend's zstd compression) from the
         # session root -- these cause workspaceRegistry whole-tree init to fail
@@ -353,14 +373,18 @@ if (-not $NoSelfCheck) {
         # / ui-deliverables / session-kit / fusion-board into pending together.
         # We quarantine (not delete): move to <DshRoot>\backup\session-encoding-strays
         # with a manifest; -Restore to undo.
-        @{ File = 'DSH-fix-session-encoding-strays.ps1'; Label = 'session-root encoding stray quarantine (prevents whole-tree workspace init failure)' }
+        @{ File = 'DSH-fix-session-encoding-strays.ps1'; Label = 'session-root encoding stray quarantine (prevents whole-tree workspace init failure)' },
         # Idempotent. Patches the composer leading-placeholder token split
         # style. pnpm upgrades wipe it wholesale. Skipping causes: "/command
         # placeholder -> click elsewhere to blur -> retype" triggers Lexical
         # normalization loops exceeding 99 iterations, throwing error #14; the
         # input box thereafter only displays but does not accept input, Backspace
         # only moves the cursor without deleting, and a page reload is required.
-        @{ File = 'patch-claim-split-tail-style.ps1'; Label = 'composer leading-placeholder split tail style (prevents Lexical error #14 infinite loop)' },
+        # RETIRED 2026-11-27: host 0.2.2 rewrote the composer -- placeholders are
+        # now a plain HTML placeholder attribute (no claim-token split), so the
+        # Lexical error #14 loop mechanism no longer exists and the old anchor
+        # cannot match. Keep patch-claim-split-tail-style.ps1 for old installs,
+        # but do not run it here (it would only report anchor drift).
         # Idempotent: zero change when no debris. Cleans dsh-auto-memory
         # config-lock.js lock leftovers: .lock.acquire is a "grab gate" that
         # normally lives only milliseconds and has no deadlock reclaimer
@@ -383,34 +407,23 @@ if (-not $NoSelfCheck) {
         # "reading 'kind'", so similar failures can be inspected after the fact
         # without staring at live stdout.
         @{ File = 'tools/patch-kernel-kind-guards.ps1'; Label = 'kernel .kind safety guards (abortedCancelCause + preStep decision + TypeError disk log)' },
-        # Idempotent. Changes dsh-agent-loop kernel soft-cut budget strategy:
-        # decideSoftCutBudget always takes, shouldShortCircuitSoftCut always
-        # false -- heuristic soft-cuts no longer have per-turn caps and never
-        # trigger abort-turn from budget-exhausted; counters still increment
-        # for observation only. pnpm upgrades wipe it wholesale, so re-apply
+        # RETIRED 2026-11-27: host 0.2.2 removed soft-cut from dsh-agent-loop
+        # entirely (no decideSoftCutBudget / shouldShortCircuitSoftCut /
+        # phase.abortTurn). "Unlimited soft cut" is the new upstream behavior, so
+        # DSH-fix-softcut-unlimited.ps1 and DSH-restore-softcut-unlimited.ps1 no
+        # longer have anchors (they only produced ANCHOR DRIFT noise). Both
+        # scripts are kept on disk for old installs but are not run here.
+        # Idempotent. Kernel patches still worth re-applying every launch:
+        #   a) patch-agent-loop.mjs apply -- P6 blocked-reason (+ compaction
+        #      breaker); the P4/P5 soft-cut blocks are auto-skipped on new
+        #      kernels by the tool's selectPatchPlan().
+        # 2026-11-27: patch-session-append-ignorable.mjs and
+        # patch-session-format-unknown-events.mjs are retired -- dsh-session
+        # 0.2.2 supports SessionEvent.ignorable natively and the
+        # dsh-session-format* packages no longer exist. pnpm install/upgrade
+        # still overwrites node_modules wholesale, so this wrapper still runs
         # every launch.
-        @{ File = 'DSH-fix-softcut-unlimited.ps1'; Label = 'kernel soft-cut unlimited (remove heuristic budget cap, disable master switch)' },
-        # Fallback canonical source: the script above only re-applies p5 when
-        # the "old API soft-cut base" is already present. pnpm wholesale
-        # restore strips the kernel back to a pristine version (no soft-cut
-        # symbols at all), where the anchor matches zero times and refuses to
-        # write. This script "recovers each kernel from any recognizable base
-        # (pristine / soft-cut variant) into the verified golden unlimited
-        # soft-cut version"; unknown hashes are left untouched with a warning.
-        # Idempotent: already-golden = zero change.
-        @{ File = 'DSH-restore-softcut-unlimited.ps1'; Label = 'unlimited soft-cut golden canonical restore (pristine/variant->golden, survive pnpm wholesale overwrite)' },
-        # Idempotent. Two key patches bundled:
-        #   a) patch-agent-loop.mjs apply -- P4 patches to agent-loop/compaction/
-        #      tools (soft-cut budget, circuit breaker, custom event with ignorable, etc.)
-        #   b) patch-session-append-ignorable.mjs -- dsh-session Session.append gains
-        #      opts[0].ignorable === true support, marking plugin-written events.
-        # Skipping: plugins (e.g. auto-memory) writing custom events to session
-        # logs without the ignorable flag cause host-side unknown-event checks
-        # to fail -> the whole history cannot load -> memory center UI keeps
-        # popping up and "agree and establish" does nothing. pnpm install/upgrade
-        # overwrites node_modules wholesale and wipes the patch; re-apply every
-        # launch.
-        @{ File = 'DSH-fix-kernel-patches.ps1'; Label = 'kernel ignorable + P4 patch (prevents session load failure from plugin events)' },
+        @{ File = 'DSH-fix-kernel-patches.ps1'; Label = 'kernel P6 blocked-reason + compaction breaker (prevents silent turn ends)' },
         # Idempotent. Two remaining local patches (2026-11-05 trimmed from 9:
         # the 7 derive-watcher ones are already fixed upstream):
         #   a) governor-banner-stdout -- dsh-step-governor's startup banner goes
@@ -420,14 +433,7 @@ if (-not $NoSelfCheck) {
         #      must point at the real Git Bash (D:/Git/bin/bash.exe).
         # Both live in files pnpm upgrades overwrite wholesale, so re-apply
         # every launch.
-        @{ File = 'DSH-fix-derive-watcher-patches.ps1'; Label = 'governor banner stdout + sidebar terminal gitbash path (trimmed 2026-11-05)' },
-        # Idempotent. doc-review archive guard (2026-11-16): dsh-doc-review v0.3.5
-        # writes the invocation sidecar unconditionally, so archive=false calls
-        # create the .doc-review archive dir anyway (SVC-9 contract broken). The
-        # file lives under node_modules and pnpm overwrites it on every upgrade,
-        # so re-apply every launch. The script also detects the upstream-fixed
-        # form (v0.3.6+) and skips itself.
-        @{ File = 'DSH-fix-doc-review-patches.ps1'; Label = 'doc-review archive=false invocation guard (2026-11-16)' }
+        @{ File = 'DSH-fix-derive-watcher-patches.ps1'; Label = 'governor banner stdout + sidebar terminal gitbash path (trimmed 2026-11-05)' }
     )
     foreach ($check in $checks) {
         $scriptPath = Join-Path $DshRoot $check.File
@@ -435,16 +441,7 @@ if (-not $NoSelfCheck) {
             Write-Host ("  [skip] {0}: {1} not found" -f $check.Label, $check.File) -ForegroundColor DarkYellow
             continue
         }
-        # 只向声明了 -DshRoot 参数的自检脚本转发根路径；其余脚本从
-        # $env:USERPROFILE\.dsh 或 $PSScriptRoot 自行推导，避免参数绑定报错。
-        try {
-            $scriptText = Get-Content -LiteralPath $scriptPath -Raw -ErrorAction SilentlyContinue
-            if ($scriptText -match '\[string\]\$DshRoot') {
-                $result = & $scriptPath -Silent -DshRoot $DshRoot
-            } else {
-                $result = & $scriptPath -Silent
-            }
-        }
+        try { $result = & $scriptPath -Silent }
         catch {
             Write-Host ("  [fail] {0}: {1}" -f $check.Label, $_.Exception.Message) -ForegroundColor Yellow
             continue
@@ -508,6 +505,31 @@ if (-not $NoSelfCheck) {
             }
         } catch {
             Write-Host ("  [skip] memory-attribution check: {0}" -f $_.Exception.Message) -ForegroundColor DarkYellow
+        }
+    }
+
+    # session-kit route-guard check: the owner check must stay compatible with
+    # this host (0.2.0-rc.2 has no peer.principal). When the patch is missing,
+    # EVERY session-kit route returns 403 and the only user-visible symptoms are
+    # "记忆服务失败: forbidden", "任务档案加载失败：[object Object]" and a dead
+    # sidebar visibility toggle -- none of which point back to a dropped patch.
+    # Read-only here; failure does not block startup.
+    $guardCheck = Join-Path $DshRoot 'DSH-fix-session-kit-route-guard.ps1'
+    if (Test-Path -LiteralPath $guardCheck) {
+        try {
+            $guardState = & $guardCheck -Status
+            if ($guardState.PluginInstalled) {
+                if ($guardState.GuardPatched) {
+                    Write-Host ("  session-kit {0} route-guard owner check OK (host connection {1})" -f `
+                        $guardState.SessionKitVersion, $guardState.HostConnectionVer) -ForegroundColor Green
+                } else {
+                    Write-Host ("  [!!] session-kit {0} route-guard NOT patched; all plugin routes will 403 (memory 'forbidden', task '[object Object]', sidebar toggle dead)" -f `
+                        $guardState.SessionKitVersion) -ForegroundColor Red
+                    Write-Host '       Patch did not stick; likely failed to re-apply after an upgrade. Check anchor hits in the [fail] lines above.' -ForegroundColor Yellow
+                }
+            }
+        } catch {
+            Write-Host ("  [skip] session-kit route-guard check: {0}" -f $_.Exception.Message) -ForegroundColor DarkYellow
         }
     }
 
