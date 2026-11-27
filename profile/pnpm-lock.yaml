@@ -95,6 +95,9 @@ importers:
       dsh-session-kit:
         specifier: 7.0.0
         version: 7.0.0(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(zod@4.6.6)
+      dsh-session-window:
+        specifier: github:JiewiW/dsh-session-window
+        version: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/cdf8f1a65c06e7b7197cf9a136c391a521982507
       dsh-side-coder:
         specifier: github:JiewiW/dsh-side-coder#v0.1.1
         version: https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e
@@ -1176,6 +1179,11 @@ packages:
     peerDependenciesMeta:
       '@deepseek-ai/dsh-compaction-basic':
         optional: true
+
+  dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/cdf8f1a65c06e7b7197cf9a136c391a521982507:
+    resolution: {gitHosted: true, integrity: sha512-2Glj6ZXyGDw09gMGoxTX0hUMaPA/lfoWkoU/WJLhx32e6ODyAOUPEmdN6GzKZJqs06EYp2AhKJS+AaQjVx2+9w==, tarball: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/cdf8f1a65c06e7b7197cf9a136c391a521982507}
+    version: 0.1.0
+    engines: {dsh: '>=0.2.2-rc.5 <0.3.0'}
 
   dsh-side-coder@https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e:
     resolution: {gitHosted: true, integrity: sha512-Dh0SQwTUPkNSoLDqPd1gw/O5QWqVMGShC2Cjb6UZZ1GizXe21OtkMZXtC6CuCd+/Gb5U+wdteD04RfrFQgZOow==, tarball: https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e}
@@ -2564,6 +2572,8 @@ snapshots:
       zod: 4.6.6
     optionalDependencies:
       '@node-rs/jieba': 2.0.3
+
+  dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/cdf8f1a65c06e7b7197cf9a136c391a521982507: {}
 
   dsh-side-coder@https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e: {}
 

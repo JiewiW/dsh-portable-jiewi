@@ -20,8 +20,9 @@
 
 - `agent-loop/lib/index.js` 等内核文件被就地打补丁：熔断/熔断压力、blocked-reason、kind/undef guard、abort-turn、P6 blocked-reason 等。
 - **rc5 变化**：上游 0.2.2 已从 `dsh-agent-loop` 移除 soft-cut 机构（无限预算成为上游默认行为），composer 也重写为原生 placeholder，`patch-claim-split-tail-style.ps1` 的旧锚点不再匹配；`DSH.ps1` 自检链中对应项已 retire（脚本保留供旧机器用）。
+- **长会话窗口改为插件（2026-11-28）**：原 `DSH-fix-chat-history-window.ps1` 就地改内核常量（首屏 500→60、常驻上限 2MB），但每次 pnpm 升级都会覆盖源码、锚点失配后静默失效，症状是长会话又变慢且难以归因。现由 `dsh-session-window` 插件（`github:JiewiW/dsh-session-window`）在运行时包裹会话事件源实现，升级不破坏。该内核补丁脚本已从仓库移除；**不可再以内核补丁形式重加，两个裁剪器会互相打架**。`DSH.ps1` 改为检测 profile 的 `dsh.profile.bundles` 是否含该插件并给出安装提示（仅提示，不影响启动）。
 - 事实源是 `tools/patch-agent-loop.mjs` 等；pnpm 升级会覆盖源码，靠 `DSH.ps1` 自检链在每次启动时重打。
-- 另有会话窗口、编码残留隔离、插件 junction / shadowed-deps 修复、session-kit route-guard 兼容等 `DSH-fix-*.ps1`，全部挂在 `DSH.ps1` 自检链。
+- 另有编码残留隔离、插件 junction / shadowed-deps 修复、session-kit route-guard 兼容等 `DSH-fix-*.ps1`，全部挂在 `DSH.ps1` 自检链。
 
 ### 2.2 第三方插件（官方版没有）
 

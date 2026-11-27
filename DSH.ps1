@@ -357,15 +357,14 @@ if (-not $NoSelfCheck) {
         # owner check when principal exists and defers to admit() when it is
         # absent (old admit() already did Host/Origin + credential fencing).
         @{ File = 'DSH-fix-session-kit-route-guard.ps1'; Label = 'session-kit route-guard owner check compatible with host lacking peer.principal' },
-        # Idempotent. Patches hard-coded kernel values "how much history to pull
-        # on first screen" and "how large the resident window may grow". pnpm
-        # upgrades wipe it wholesale, so re-apply every launch. Consequence of
-        # skipping: a 20M-token session pulls 500 messages (about 5-6 MB JSON,
-        # thousands of DOM nodes) on first screen with no virtualization, and
-        # the page becomes fully unresponsive; while DSH is kept open history
-        # only grows (longest observed session hit 6117 messages / 10 MB over
-        # just 2 turns) so the page gets ever slower until a reload is forced.
-        @{ File = 'DSH-fix-chat-history-window.ps1'; Label = 'long-session first-screen window 500->60 + resident cap 2MB (v4.2: streaming pause crop + turn-align + gateway firstCursor sync; fixes "load earlier" no-op)' },
+        # Long-session window capping moved OUT of the kernel: it is now the
+        # dsh-session-window plugin (https://github.com/JiewiW/dsh-session-window),
+        # installed via `dsh plugin --profile web add github:JiewiW/dsh-session-window`.
+        # Rationale: the old kernel patch had to be re-applied on every launch and
+        # silently dropped whenever pnpm upgraded the package (anchor mismatch),
+        # which is exactly when long sessions got slow again. The plugin wraps the
+        # session event source at runtime instead, so upgrades cannot break it.
+        # Do NOT re-add a kernel patch for this: two trimmers would fight.
         # Idempotent: zero change when no residue. Removes plaintext .jsonl
         # leftovers (opposite of the backend's zstd compression) from the
         # session root -- these cause workspaceRegistry whole-tree init to fail
@@ -533,24 +532,26 @@ if (-not $NoSelfCheck) {
         }
     }
 
-    # Long-session first-screen window check: explicitly report when the patch
-    # is not effective (anchor mismatch after upgrade etc.). Otherwise the only
-    # symptom is "long session pages are slow" which is hard to connect to a
-    # dropped patch.
-    $windowCheck = Join-Path $DshRoot 'DSH-fix-chat-history-window.ps1'
-    if (Test-Path -LiteralPath $windowCheck) {
-        try {
-            $w = & $windowCheck -Status
-            if ($w.ClientFileFound -and $w.Patched) {
-                Write-Host ("  long-session window max={0} min={1} turns={2} jump={3} - resident cap {4}MB" -f `
-                    $w.CurrentMaxMessages, $w.CurrentMinMessages, $w.CurrentMinTurns, $w.CurrentJumpMin, $w.ResidentMaxMB) -ForegroundColor Green
-            } elseif ($w.ClientFileFound) {
-                Write-Host ("  [!!] first-screen window still at upstream default max={0} min={1} turns={2}; long sessions will be slow. See [fail] above." -f `
-                    $w.CurrentMaxMessages, $w.CurrentMinMessages, $w.CurrentMinTurns) -ForegroundColor Red
+    # Long-session window is no longer a kernel patch; it is the
+    # dsh-session-window plugin (github:JiewiW/dsh-session-window). Report
+    # whether that bundle is present in the active profile, since the symptom
+    # of a missing plugin ("long session pages are slow") is otherwise hard to
+    # connect back to a dropped install. Purely informational: a missing plugin
+    # is not a startup failure.
+    try {
+        $profileManifest = Join-Path (Join-Path $env:USERPROFILE '.dsh\profiles\web') 'package.json'
+        if (Test-Path -LiteralPath $profileManifest) {
+            $profileJson = Get-Content -LiteralPath $profileManifest -Raw -Encoding UTF8 | ConvertFrom-Json
+            $bundles = @($profileJson.dsh.profile.bundles)
+            if ($bundles -contains 'dsh-session-window') {
+                Write-Host '  long-session window: dsh-session-window plugin installed (resident cap 2MB, renderable-bytes only)' -ForegroundColor Green
+            } else {
+                Write-Host '  [note] long-session window: dsh-session-window plugin NOT installed; long sessions will get slow.' -ForegroundColor DarkYellow
+                Write-Host '         install: dsh plugin --profile web add github:JiewiW/dsh-session-window' -ForegroundColor DarkGray
             }
-        } catch {
-            Write-Host ("  [skip] long-session window check: {0}" -f $_.Exception.Message) -ForegroundColor DarkYellow
         }
+    } catch {
+        Write-Host ("  [skip] long-session window check: {0}" -f $_.Exception.Message) -ForegroundColor DarkYellow
     }
 
     # Session-root encoding check: backend only understands zstd; if plaintext

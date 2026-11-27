@@ -28,8 +28,8 @@
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
-    provider: workbuddy
-    model: hy4flash-free
+    provider: trae
+    model: deepseek-v4.1-flash
 - id: dsh-connect-trae
   name: dsh-connect-trae
   config:
@@ -41,11 +41,27 @@
       cn:
         enabled: true
         lastCatalog:
-          - id: DeepSeek-V4-Pro-Official
+          - maxContextWindow: 1000000
+            reasoningSupported: true
+            reasoning:
+              supported:
+                - low
+                - high
+                - xhigh
+              defaultEffort: high
+            reasoningEfforts:
+              low: light
+              high: high
+              xhigh: extra_high
+            id: DeepSeek-V4-Pro-Official
             name: DeepSeek-V4-Pro
             contextWindow: 300000
-            maxContextWindow: 1000000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.72
+            wireFunction: solo_work_remote
+            multimodal: false
             activityDiscount:
               subKey: off_peak_discount
               current:
@@ -77,10 +93,7 @@
                       - 7
                     startMinute: 1320
                     endMinute: 1440
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: false
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -92,12 +105,15 @@
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: deepseek-v4.1-flash
+            id: deepseek-v4.1-flash
             name: DeepSeek-V4.1-Flash
             contextWindow: 300000
-            maxContextWindow: 1000000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.06
+            wireFunction: solo_work_remote
+            multimodal: true
             activityDiscount:
               subKey: off_peak_member_discount_18_9
               current:
@@ -140,31 +156,28 @@
                       - 7
                     startMinute: 0
                     endMinute: 1440
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
                 - low
                 - high
                 - xhigh
-              defaultEffort: high
+              defaultEffort: xhigh
             reasoningEfforts:
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: glm-5.3
+            id: glm-5.3
             name: GLM-5.3
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 0.78
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
+            creditMultiplier: 0.78
+            wireFunction: solo_work_remote
             multimodal: false
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -176,16 +189,16 @@
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: glm-5.3-flash
+            id: glm-5.3-flash
             name: GLM-5.3-Flash
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 0.08
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
+            creditMultiplier: 0.08
+            wireFunction: solo_work_remote
             multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -197,16 +210,16 @@
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: glm-5.3-flashx
+            id: glm-5.3-flashx
             name: GLM-5.3-FlashX
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 0.31
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
+            creditMultiplier: 0.31
+            wireFunction: solo_work_remote
             multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -218,16 +231,16 @@
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: glm-5.4
+            id: glm-5.4
             name: GLM-5.4
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 0.78
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
+            creditMultiplier: 0.78
+            wireFunction: solo_work_remote
             multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -239,16 +252,16 @@
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: kimi-k3
+            id: kimi-k3
             name: Kimi-K3
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 1.83
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
+            creditMultiplier: 1.83
+            wireFunction: solo_work_remote
             multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -260,16 +273,16 @@
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: kimi-k3.1-pro
+            id: kimi-k3.1-pro
             name: Kimi-K3.1-Pro
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 1.2
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
+            creditMultiplier: 1.2
+            wireFunction: solo_work_remote
             multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -281,70 +294,49 @@
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: kimi-k3.1-pro-highspeed
+            id: kimi-k3.1-pro-highspeed
             name: Kimi-K3.1-Pro-Highspeed
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 1.91
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
-            reasoning:
-              supported:
-                - low
-                - high
-                - xhigh
-              defaultEffort: xhigh
-            reasoningEfforts:
-              low: light
-              high: high
-              xhigh: extra_high
+            creditMultiplier: 1.91
             wireFunction: solo_work_remote
-          - id: mimo-v2.6-flash
+            multimodal: true
+          - maxContextWindow: 981504
+            reasoningSupported: true
+            id: mimo-v2.6-flash
             name: MiMo-V2.6-Flash
             contextWindow: 300000
-            maxContextWindow: 981504
-            creditMultiplier: 0.06
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
+            creditMultiplier: 0.06
             wireFunction: solo_work_remote
-          - id: mimo-v2.6-pro
+            multimodal: true
+          - maxContextWindow: 981504
+            reasoningSupported: true
+            id: mimo-v2.6-pro
             name: MiMo-V2.6-Pro
             contextWindow: 300000
-            maxContextWindow: 981504
-            creditMultiplier: 0.15
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
+            creditMultiplier: 0.15
             wireFunction: solo_work_remote
-          - id: minimax-m3
+            multimodal: true
+          - maxContextWindow: 1000000
+            reasoningSupported: true
+            id: minimax-m3
             name: MiniMax-M3
             contextWindow: 300000
-            maxContextWindow: 1000000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.26
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
             wireFunction: solo_work_remote
-          - id: minimax-m3.1-flash
-            name: MiniMax-M3.1-Flash
-            contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 0.09
-            input:
-              - text
-            maxTokens: 32000
             multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -356,16 +348,37 @@
               low: light
               high: high
               xhigh: extra_high
+            id: minimax-m3.1-flash
+            name: MiniMax-M3.1-Flash
+            contextWindow: 300000
+            maxTokens: 32000
+            input:
+              - text
+            creditMultiplier: 0.09
             wireFunction: solo_work_remote
-          - id: qwen3.8-max
+            multimodal: true
+          - maxContextWindow: 1000000
+            reasoningSupported: true
+            reasoning:
+              supported:
+                - low
+                - high
+                - xhigh
+              defaultEffort: high
+            reasoningEfforts:
+              low: light
+              high: high
+              xhigh: extra_high
+            id: qwen3.8-max
             name: Qwen3.8-Max
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 1.5
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
+            creditMultiplier: 1.5
+            wireFunction: solo_work_remote
             multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -377,57 +390,50 @@
               low: light
               high: high
               xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: qwen4-max
+            id: qwen4-max
             name: Qwen4-Max
             contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 0.69
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
+            creditMultiplier: 0.69
+            wireFunction: solo_work_remote
             multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
                 - low
                 - high
-                - xhigh
               defaultEffort: high
             reasoningEfforts:
               low: light
               high: high
-              xhigh: extra_high
-            wireFunction: solo_work_remote
-          - id: Doubao-Seed-2.1-Pro
+            id: Doubao-Seed-2.1-Pro
             name: Seed-2.1-Pro-0915
             contextWindow: 256000
-            maxContextWindow: 1000000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.8
+            wireFunction: solo_work_remote
+            multimodal: true
             activityDiscount:
               subKey: limited_discount
               current:
                 beforeRate: 0.8
                 rate: 0.8
                 discountType: none
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
-            reasoning:
-              supported:
-                - low
-                - high
-              defaultEffort: high
-            reasoningEfforts:
-              low: light
-              high: high
-            wireFunction: solo_work_remote
-          - id: Doubao-Seed-2.1-Turbo
+          - reasoningSupported: true
+            id: Doubao-Seed-2.1-Turbo
             name: Seed-2.1-Turbo
             contextWindow: 256000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.1
+            wireFunction: solo_work_remote
+            multimodal: true
             activityDiscount:
               subKey: subsidy_member_discount
               current:
@@ -443,38 +449,24 @@
                 beforeRate: 0.4
                 rate: 0.2
                 discountPercent: 50
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
-            wireFunction: solo_work_remote
-          - id: Doubao-Seed-Evolving
+            id: Doubao-Seed-Evolving
             name: Seed-Evolving
             contextWindow: 256000
-            maxContextWindow: 1000000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.8
+            wireFunction: solo_work_remote
+            multimodal: true
             activityDiscount:
               subKey: limited_discount
               current:
                 beforeRate: 0.8
                 rate: 0.8
                 discountType: none
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
-            wireFunction: solo_work_remote
-          - id: step-5-preview
-            name: Step-5-Preview
-            contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 0.48
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -484,12 +476,26 @@
             reasoningEfforts:
               low: light
               high: high
+            id: step-5-preview
+            name: Step-5-Preview
+            contextWindow: 300000
+            maxTokens: 32000
+            input:
+              - text
+            creditMultiplier: 0.48
             wireFunction: solo_work_remote
-          - id: DeepSeek-V4-Flash
+            multimodal: true
+          - maxContextWindow: 200000
+            reasoningSupported: true
+            id: DeepSeek-V4-Flash
             name: DeepSeek-V4-Flash
             contextWindow: 200000
-            maxContextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.2
+            wireFunction: solo_work_lite
+            multimodal: false
             activityDiscount:
               subKey: off_peak_discount
               current:
@@ -521,17 +527,17 @@
                       - 7
                     startMinute: 1320
                     endMinute: 1440
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: false
+          - maxContextWindow: 200000
             reasoningSupported: true
-            wireFunction: solo_work_lite
-          - id: DeepSeek-V4-Pro
+            id: DeepSeek-V4-Pro
             name: DeepSeek-V4-Pro
             contextWindow: 200000
-            maxContextWindow: 200000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.72
+            wireFunction: solo_work_lite
+            multimodal: false
             activityDiscount:
               subKey: off_peak_discount
               current:
@@ -563,69 +569,56 @@
                       - 7
                     startMinute: 1320
                     endMinute: 1440
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: false
+          - maxContextWindow: 200000
             reasoningSupported: true
-            wireFunction: solo_work_lite
-          - id: glm-5
+            id: glm-5
             name: GLM-5
             contextWindow: 200000
-            maxContextWindow: 200000
-            creditMultiplier: 0.7
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: false
-            reasoningSupported: true
+            creditMultiplier: 0.7
             wireFunction: solo_work_lite
-          - id: glm-5.2
+            multimodal: false
+          - reasoningSupported: false
+            id: glm-5.2
             name: GLM-5.2
             contextWindow: 168000
             maxTokens: 32000
-            creditMultiplier: 0.78
             input:
               - text
-            reasoningSupported: false
+            creditMultiplier: 0.78
             wireFunction: solo_work_lite
-          - id: kimi-k2.6
+          - maxContextWindow: 200000
+            reasoningSupported: true
+            id: kimi-k2.6
             name: Kimi-K2.6
             contextWindow: 200000
-            maxContextWindow: 200000
-            creditMultiplier: 0.75
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
+            creditMultiplier: 0.75
             wireFunction: solo_work_lite
-          - id: kimi-k2.7-code
+            multimodal: true
+          - reasoningSupported: false
+            id: kimi-k2.7-code
             name: Kimi-K2.7-Code
             contextWindow: 168000
             maxTokens: 32000
-            creditMultiplier: 0.83
             input:
               - text
-            reasoningSupported: false
+            creditMultiplier: 0.83
             wireFunction: solo_work_lite
-          - id: qwen-3.7-plus
+          - reasoningSupported: false
+            id: qwen-3.7-plus
             name: Qwen3.7-Plus
             contextWindow: 168000
             maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.25
-            input:
-              - text
-            reasoningSupported: false
             wireFunction: solo_work_lite
-          - id: qwen3.8-flash
-            name: Qwen3.8-Flash
-            contextWindow: 300000
-            maxContextWindow: 1000000
-            creditMultiplier: 0.08
-            input:
-              - text
-            multimodal: true
+          - maxContextWindow: 1000000
             reasoningSupported: true
             reasoning:
               supported:
@@ -637,12 +630,25 @@
               low: light
               high: high
               xhigh: extra_high
+            id: qwen3.8-flash
+            name: Qwen3.8-Flash
+            contextWindow: 300000
+            input:
+              - text
+            creditMultiplier: 0.08
             wireFunction: solo_agent_remote
-          - id: Doubao-Seed-Code
+            multimodal: true
+          - maxContextWindow: 184000
+            reasoningSupported: true
+            id: Doubao-Seed-Code
             name: Seed-Code
             contextWindow: 184000
-            maxContextWindow: 184000
+            maxTokens: 32000
+            input:
+              - text
             creditMultiplier: 0.03
+            wireFunction: solo_agent_remote
+            multimodal: true
             activityDiscount:
               subKey: subsidy_member_discount
               current:
@@ -658,94 +664,88 @@
                 beforeRate: 0.12
                 rate: 0.06
                 discountPercent: 50
-            input:
-              - text
-            maxTokens: 32000
-            multimodal: true
+          - maxContextWindow: 184000
             reasoningSupported: true
-            wireFunction: solo_agent_remote
-          - id: Doubao-Seed-2.0-Code
+            id: Doubao-Seed-2.0-Code
             name: Doubao-Seed-2.0-Code
             contextWindow: 184000
-            maxContextWindow: 184000
-            creditMultiplier: 0.1
+            maxTokens: 32768
             input:
               - text
-            maxTokens: 32768
-            multimodal: true
-            reasoningSupported: true
+            creditMultiplier: 0.1
             wireFunction: solo_coder
-          - id: glm-5.1
+            multimodal: true
+          - maxContextWindow: 200000
+            reasoningSupported: true
+            id: glm-5.1
             name: GLM-5.1
             contextWindow: 200000
-            maxContextWindow: 200000
-            creditMultiplier: 0.83
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: false
-            reasoningSupported: true
+            creditMultiplier: 0.83
             wireFunction: solo_coder
-          - id: glm-5v-turbo
+            multimodal: false
+          - maxContextWindow: 200000
+            reasoningSupported: true
+            id: glm-5v-turbo
             name: GLM-5V-Turbo
             contextWindow: 200000
-            maxContextWindow: 200000
-            creditMultiplier: 0.51
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
+            creditMultiplier: 0.51
             wireFunction: solo_coder
-          - id: kimi-k2.5
+            multimodal: true
+          - maxContextWindow: 200000
+            reasoningSupported: true
+            id: kimi-k2.5
             name: Kimi-K2.5
             contextWindow: 200000
-            maxContextWindow: 200000
-            creditMultiplier: 0.48
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
+            creditMultiplier: 0.48
             wireFunction: solo_coder
-          - id: minimax-m2.7
+            multimodal: true
+          - maxContextWindow: 200000
+            reasoningSupported: true
+            id: minimax-m2.7
             name: MiniMax-M2.7
             contextWindow: 200000
-            maxContextWindow: 200000
-            creditMultiplier: 0.27
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: false
-            reasoningSupported: true
+            creditMultiplier: 0.27
             wireFunction: solo_coder
-          - id: qwen-3.5
+            multimodal: false
+          - reasoningSupported: true
+            id: qwen-3.5
             name: Qwen3.5-Plus
             contextWindow: 200000
-            creditMultiplier: 0.26
+            maxTokens: 32000
             input:
               - text
-            maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
+            creditMultiplier: 0.26
             wireFunction: solo_coder
-          - id: qwen-3.6-plus
+            multimodal: true
+          - reasoningSupported: true
+            id: qwen-3.6-plus
             name: Qwen3.6-Plus
             contextWindow: 200000
-            creditMultiplier: 0.26
-            input:
-              - text
             maxTokens: 32000
-            multimodal: true
-            reasoningSupported: true
-            wireFunction: solo_coder
-          - id: doubao_1_8
-            name: Doubao-Seed-1.8
-            creditMultiplier: 0.15
             input:
               - text
+            creditMultiplier: 0.26
+            wireFunction: solo_coder
             multimodal: true
-            reasoningSupported: true
+          - reasoningSupported: true
+            id: doubao_1_8
+            name: Doubao-Seed-1.8
+            input:
+              - text
+            creditMultiplier: 0.15
+            multimodal: true
         enabledModelIds:
           - Doubao-Seed-Evolving
           - Doubao-Seed-2.1-Pro
@@ -782,9 +782,8 @@
         thinkingEfforts: {}
         creditPosition: composer
         pool:
-          autoCheckin: false
           enabled: false
-          targetModelId: ""
+          autoCheckin: true
           memberAccountIds:
             - <ACCOUNT_ID_CN>
           probeInputTokens: 0
@@ -1329,7 +1328,7 @@
         background: "#171719"
         foreground: "#f3f3f3"
         contrast: 30
-# ★2026-10-10 会话"批量消失"修复（经实测复核，结论见项目记忆 2026-10-10）
+# ★2026-10-10 会话"批量消失"修复（经实测复核，结论见本机工作目录 .workbuddy/memory/2026-10-10.md）
 #
 # 【真凶】@linxin666/dsh-session-archive（由 dsh-web-all 的 cordis.patch.yml 用 `- insert` 默认启用，
 #   id=web-ui-session-archive）。它的 buildInventory 把sessionsRoot 下**所有项目目录**的会话
@@ -1377,7 +1376,7 @@
 #    danger-full-access 相关的 sandbox/approval 事件，pp.current() 折叠出 'workspace-write'，
 #    verify 永久 fail ⇒ 弹窗永远出现。
 #
-# 完整诊断与证据见项目记忆 2026-10-10「第六、七轮」。
+# 完整诊断与证据见本机工作目录 .workbuddy/memory/2026-10-10.md「第六、七轮」。
 # 若 pnpm install 重新下载 @a9i5k4/dsh-auto-memory@3.2.14 后覆盖了 lib/index.js，
 # 必须重新打这两个补丁，否则症状（"建立记忆中枢"弹窗永远出现）会复发。
 # ###################################################################
