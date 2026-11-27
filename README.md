@@ -2,40 +2,42 @@
 
 本机定制 DSH 的可复现配方。**私有仓库**——只提交配置、补丁源和引导脚本，不提交任何依赖包体、会话数据或凭据。
 
-clone 后在另一台 Windows 机器上跑一条命令，即可还原与当前环境一致的 DSH（Windows + PowerShell + Node.js v24.x + pnpm + Git）。
+clone 后在另一台 Windows 机器上跑一条命令，即可重建与原环境一致的 DSH 运行环境（Windows + PowerShell + Node.js v24.x + pnpm + Git）。前置工具需自行安装，另有 3 处账号 ID 占位符需回填（见第 4 步）。
 
 ## 快速开始
 
 ```powershell
-git clone <this-repo> D:\dsh
+git clone https://github.com/JiewiW/dsh-portable.git D:\dsh
 cd D:\dsh
 powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 ```
 
 `bootstrap.ps1` 会自动完成：
 
-1. `pnpm install` 安装 DSH 引擎（`@deepseek-ai/dsh@0.2.0-rc.2` + `node-pty`）；
-2. 把 `profile/` 的配置同步到 `~/.dsh/profiles/web`；
+1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.2.0-rc.2` + `node-pty`）；
+2. 把 `profile/` 的配置同步到 `~/.dsh/profiles/web`（不动已有 node_modules 与会话数据）；
 3. 在该 profile 内 `pnpm install`，按锁文件安装全部插件；
-4. 启动 `DSH.ps1`，其自检链自动重打所有内核/插件补丁——**补丁零手工操作**。
+4. 调用 `DSH.ps1` 的自检链，自动重打所有内核/插件补丁——**补丁零手工操作**。
 
 可加参数：`-WebPort 3080`（端口）、`-NodeHome 'D:\Software\nodejs'`（Node 路径）、`-SkipLaunch`（只装不启动）、`-NoBrowser`。
 
 ## 这是什么 / 不是什么
 
-- 本机 DSH **不是**官方 `deepseek-ai/deepseek-harness` 的源码检出，而是一个 npm 安装式 runtime，叠加了大量就地补丁和第三方插件。本仓库保存的就是这套"配方 + 补丁"，而不是官方上游源码。
+- 本机 DSH **不是**官方 `deepseek-ai/deepseek-harness` 的源码检出，而是一个 npm 安装式 runtime，叠加了大量就地补丁和第三方插件。本仓库保存的就是这套"配方 + 补丁"，而不是官方上游源码，也不是压缩包式开箱即用的安装包。
 - 与官方版的完整差异见 [docs/diff-report.md](docs/diff-report.md)。
 - 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `billion-context` 是无法从公共 npm 获取的自定义 fork，指向 `JiewiW/billion-context` 的固定 commit。
-- `tools/` 下另有一些一次性维护/诊断脚本，内含本机绝对路径（如 `D:\dsh\logs`）；它们**不参与** bootstrap 与启动自检链，仅作留档参考，在新机器上无需运行。
+- **必须能访问公网**：引擎与大部分插件走 `registry.npmmirror.com`，另有 9 个插件以 `github:` fork 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
+- `tools/` 下大多是一次性维护/诊断脚本，内含本机绝对路径（如 `D:\dsh\logs`），**不参与 bootstrap，也无需在新机器上手动运行**；但 `tools/patch-kernel-kind-guards.ps1` 是例外——它被 `DSH.ps1` 的自检链引用，clone 时必须带上整个 `tools/` 目录。
 
 ## 目录结构
 
 | 路径 | 作用 |
 |---|---|
 | `package.json` / `pnpm-lock.yaml` | DSH 引擎依赖与版本锁定 |
-| `DSH.ps1` | 启动器（已改为从脚本所在目录推导根路径） |
+| `DSH.ps1` | 启动器（从脚本所在目录推导根路径，与存放位置无关） |
 | `DSH-fix-*.ps1` / `DSH-restore-*.ps1` | 启动自检补丁链（内核软切、会话窗口、编码、插件 junction 等） |
-| `tools/patch-*.mjs`、`tools/patches/` | 补丁事实源与期望 SHA256 |
+| `patch-claim-split-tail-style.ps1` | composer 领衔占位拆分尾节点样式修复（防 Lexical error #14 死循环），自检链成员 |
+| `tools/patch-*.mjs`、`tools/patches/`、`tools/patch-kernel-kind-guards.ps1` | 补丁事实源与期望 SHA256；后者被自检链直接调用 |
 | `profile/` | web profile 的清单、patch 与锁文件（部署到 `~/.dsh/profiles/web`） |
 | `docs/` | 差异报告与迁移/故障记录 |
 
@@ -59,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 | pnpm | 装好 Node 后，PowerShell 里输 `npm install -g pnpm` | 输 `pnpm --version`，能显示版本号 |
 | Git | 去 git-scm.com 下载安装，一路"下一步" | 输 `git --version`，能显示版本号 |
 
-已经装过的可以跳过，但一定确认 Node 是 24 版。版本不对，ds h 里的一些原生组件会起不来。
+已经装过的可以跳过，但一定确认 Node 是 24 版。版本不对时 `bootstrap.ps1` **只打印警告、不会中断**，但原生模块（`node-pty` 等）是按 v24 ABI 编译的，版本不符可能在加载时崩溃——请按 24.x 装，或用 `-NodeHome '你的Node路径'` 指到 24 的安装目录。
 
 ### 第 2 步：把仓库下载到本机
 
@@ -84,11 +86,11 @@ powershell -ExecutionPolicy Bypass -File D:\dsh\bootstrap.ps1
 
 看到窗口里出现 `http://127.0.0.1:3080` 这样的地址，浏览器一般会自动打开。如果没自动打开，就把这个地址复制到浏览器里打开。
 
-看到界面，就算装好了。
+看到界面，就算装好了。**接着做第 4 步**，否则依赖账号的功能会不对。
 
 ### 第 4 步：把账号 ID 换成你自己的
 
-配置里有两处账号 ID 被抹掉了，得换回你这台机器实际用的，不然依赖账号的功能会不对。
+配置里有 3 处 ID 被抹成了占位符（`<ACCOUNT_ID_CN>` 出现 2 次、`<ACCOUNT_ID_2>` 出现 1 次），得换回你这台机器实际用的。
 
 打开这个文件：
 
@@ -96,9 +98,9 @@ powershell -ExecutionPolicy Bypass -File D:\dsh\bootstrap.ps1
 C:\Users\你的用户名\.dsh\profiles\web\cordis.patch.yml
 ```
 
-搜 `<ACCOUNT_ID_CN>` 和 `<ACCOUNT_ID_2>` 这两个词，分别换成你原来那台机器上对应的账号 ID，保存。两个都换完再重启一次服务（见下一节）。
+把 `<ACCOUNT_ID_CN>` 和 `<ACCOUNT_ID_2>` 全部替换为你原来那台机器上对应的账号 ID（两个占位符合计 3 处），保存。3 处都换完再重启一次服务（见下一节）。
 
-这两个值是从旧机器带过来的，你手上应该留着；如果没留，先别乱填，问清楚再填。
+这两个 ID 是从旧机器带过来的，你手上应该留着；如果没留，先别乱填，问清楚再填。
 
 ### 以后每天怎么开、怎么关
 
@@ -111,18 +113,18 @@ powershell -ExecutionPolicy Bypass -File D:\dsh\DSH.ps1
 它启动时会自动把所有补丁重新打一遍，不用你管。
 
 - 想关掉：在那个 PowerShell 窗口里按 `Ctrl + C`，或者直接把窗口关了。
-- 端口被占用起不来：不用手动处理，启动脚本会自己清掉上次没关干净留下来的进程。
+- 端口被占用：默认（`OrphanOnly`）只清理上次没关干净留下的孤儿进程；若被别的正常进程占着，脚本会报错并提示，此时用 `-PortConflict KillAll` 强制清理（只在你确认那个进程可以杀时用）。完全不想让它碰端口就传 `-PortConflict None`。
 - 想换端口：在命令后面加 `-WebPort 8080`，比如 `... DSH.ps1 -WebPort 8080`。
 
 ### 出问题先看这几条
 
-- **提示 node 不是 v24**：回去装 24 版，或告诉我你的 Node 装在哪，用 `-NodeHome '你的Node路径'` 指过去。
+- **提示 node 不是 v24**：回去装 24 版，或告诉我你的 Node 装在哪，用 `-NodeHome '你的Node路径'` 指过去。注意这只是警告，不会自动帮你装。
 - **提示缺少 pnpm**：回去装 pnpm；装了还认不出，就把 PowerShell 关了重开再试。
-- **下载卡住或报网络错**：多半是没走代理。配一下 git 代理再重试：`git config --global https.proxy http://127.0.0.1:端口`（端口换成你本机代理的端口）。
+- **下载卡住或报网络错**：多半是没走代理。配一下 git 代理再重试：`git config --global https.proxy http://127.0.0.1:端口`（端口换成你本机代理的端口）。pnpm 走的是 npmmirror 镜像，`github:` 依赖走 codeload.github.com，这两处也要能通。
 - **clone 说没有权限**：说明这个 GitHub 账号还没被加进仓库成员，找仓库 owner 加一下权限。
 - **插件没加载、页面空白**：多半是第 4 步的账号 ID 没填，或者 profile 没装全。重跑一次第 3 步的 bootstrap，再填一遍账号 ID。
 - **还是不行**：把 PowerShell 窗口里的报错整段复制下来，别只截最后一行，拿去排查。
 
 ### 一句话记住
 
-第一次：`bootstrap.ps1` 跑一次。以后每天：跑 `DSH.ps1`。要填账号 ID：改 `cordis.patch.yml` 里那两个占位符。
+第一次：`bootstrap.ps1` 跑一次。以后每天：跑 `DSH.ps1`。要填账号 ID：改 `cordis.patch.yml` 里那 3 处占位符。
