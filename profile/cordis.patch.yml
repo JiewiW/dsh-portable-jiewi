@@ -28,8 +28,8 @@
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
-    provider: trae
-    model: deepseek-v4.1-flash
+    provider: workbuddy
+    model: hy4flash
 - id: dsh-connect-trae
   name: dsh-connect-trae
   config:

@@ -75,8 +75,8 @@ importers:
         specifier: 0.2.2
         version: 0.2.2
       dsh-injection-tune:
-        specifier: github:JiewiW/dsh-injection-tune#v0.6.2
-        version: https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/dbba41cab016c7f2dd1680cab023f587d8d7cf65(@deepseek-ai/schemastery@3.19.0)
+        specifier: github:JiewiW/dsh-injection-tune#v0.6.3
+        version: https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/026ae1c272b50f7e53951d549546ac1d4e89506a(@deepseek-ai/schemastery@3.19.0)
       dsh-naonao:
         specifier: github:JiewiW/dsh-naonao
         version: https://codeload.github.com/JiewiW/dsh-naonao/tar.gz/fa202461b3688842c6ab7973d03f82e35099256a
@@ -1104,9 +1104,9 @@ packages:
   dsh-global-rules@0.2.2:
     resolution: {integrity: sha512-MGicQB5o1cCJ9Gto7WTXp0WVm9dcqkmacGoPu3I1RqfTa6ivHvzZMcoxix3NNJyTXDAcju/MoLmYd5ZnzI1Ggw==}
 
-  dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/dbba41cab016c7f2dd1680cab023f587d8d7cf65:
-    resolution: {gitHosted: true, integrity: sha512-ueySzQBCo7GrNnnOKJ1aX7IsfyqlimjiL5K5fInoju8jEjoYw1kjFoBEw21BjnejPu9OT4zAgAj+Ihcjxy8kuQ==, tarball: https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/dbba41cab016c7f2dd1680cab023f587d8d7cf65}
-    version: 0.6.2
+  dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/026ae1c272b50f7e53951d549546ac1d4e89506a:
+    resolution: {gitHosted: true, integrity: sha512-BDzeHI1Kaw4lnA4iPe1qX+N+cJXCaJYMiuIM0C7DCr4biUr9mNNvyYbgRl2tOr0LiNPCyLjAVqXFkawaZaxp6Q==, tarball: https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/026ae1c272b50f7e53951d549546ac1d4e89506a}
+    version: 0.6.3
     peerDependencies:
       '@deepseek-ai/cordis': ~4.0.5
       '@deepseek-ai/schemastery': ~3.18.5
@@ -2537,7 +2537,7 @@ snapshots:
 
   dsh-global-rules@0.2.2: {}
 
-  dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/dbba41cab016c7f2dd1680cab023f587d8d7cf65(@deepseek-ai/schemastery@3.19.0):
+  dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/026ae1c272b50f7e53951d549546ac1d4e89506a(@deepseek-ai/schemastery@3.19.0):
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
 
