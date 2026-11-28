@@ -107,6 +107,9 @@ importers:
       dsh-step-governor:
         specifier: 0.3.1
         version: 0.3.1
+      dsh-subtodo-trace:
+        specifier: github:JiewiW/dsh-subtodo-trace#89e412493f66fdeec328fc38c12ce5895cf21bd9
+        version: https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/89e412493f66fdeec328fc38c12ce5895cf21bd9
       dsh-token-badges:
         specifier: github:JiewiW/dsh-token-badges
         version: https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89
@@ -1184,6 +1187,12 @@ packages:
     resolution: {integrity: sha512-bmAaIMNZg/n22pmQQQaYZiKa9A+VStoW1puoCGSVleVY2pzMiud9176xL2SaQ/H7tznCXMyXhbhXvIp5ykdy6Q==}
     peerDependencies:
       '@deepseek-ai/dsh': '>=0.1.5-rc.1 <0.2.0 || >=0.2.0-rc.1 <0.3.0-0'
+
+  dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/89e412493f66fdeec328fc38c12ce5895cf21bd9:
+    resolution: {gitHosted: true, integrity: sha512-hZjp+IU0QWVq69crikWjizPs+LQF7W+0DbPlf3kqHAP49eQLY9GZWx3KHY3B5XaMDzBo9JjbdzxVD7J5CKtJrg==, tarball: https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/89e412493f66fdeec328fc38c12ce5895cf21bd9}
+    version: 0.1.0
+    peerDependencies:
+      '@deepseek-ai/dsh': '>=0.2.0-rc.1 <0.3.0-0'
 
   dsh-token-badges@https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89:
     resolution: {gitHosted: true, integrity: sha512-9wtX7baXQMciVaa5JGui+7Ggatm0xYUyJllCrvpB44mN9oNhC/3N3T7Lxti9fsbdP1vGWZCk+supsjWH/b8i0w==, tarball: https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89}
@@ -2549,6 +2558,8 @@ snapshots:
   dsh-skill-quality-gate@https://codeload.github.com/JiewiW/dsh-skill-quality-gate/tar.gz/15a42e2179a5978c6eb7d55d41af1921a97543f3: {}
 
   dsh-step-governor@0.3.1: {}
+
+  dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/89e412493f66fdeec328fc38c12ce5895cf21bd9: {}
 
   dsh-token-badges@https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89: {}
 

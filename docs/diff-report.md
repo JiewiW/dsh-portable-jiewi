@@ -1,6 +1,6 @@
 # 本机 DSH 与官方仓库的差异调研
 
-> 更新：2026-11-27。当前 `main` 分支对应 `@deepseek-ai/dsh@0.2.2-rc.5`；`0.2.0-rc2` 分支保存 rc2 历史配方。
+> 更新：2026-11-29。当前 `main` 分支对应 `@deepseek-ai/dsh@0.2.2-rc.5`；`0.2.0-rc2` 分支保存 rc2 历史配方。
 
 结论：本机 DSH 与官方 `deepseek-ai/deepseek-harness` **不是同一个东西**——官方是源码 monorepo，本机是被深度改造过的 npm 运行时安装。
 
@@ -28,6 +28,7 @@
 
 - web profile（1.1G，98 个 scoped 包）包含 `@linxin666/dsh-web-all`、`@a9i5k4/dsh-auto-memory`、`dsh-session-kit`、`dsh-connect-workbuddy/trae`、qoder-connect、side-coder、skill-quality-gate 等。
 - 自研插件：`dsh-cot-anchor`、`dsh-derive-watcher`、`dsh-doc-review`、`dsh-injection-tune`、`dsh-step-governor`，以及 JiewiW 名下多个 GitHub 插件。
+- **2026-11-29 新增**：`dsh-subtodo-trace`（`github:JiewiW/dsh-subtodo-trace#89e4124`，v0.1.0）——步骤轨迹插件，机械记录每步工具事实并在子任务边界打语义标签，零 LLM 调用。本机原以 `link:D:/dsh/...` 装入，配方改以固定 commit 的 GitHub 引用记录以保证另一台机器可复现安装。github fork 插件由 9 个增至 10 个。
 - `billion-context` 为自定义 fork，npm registry 无该版本，必须指向 GitHub。
 - 插件包体不入库，只在 profile 清单/锁文件中记录版本。
 

@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 - **长会话窗口已从内核补丁改为插件**：早期靠 `DSH-fix-chat-history-window.ps1` 就地改内核常量，但每次 pnpm 升级都会覆盖、锚点失配后静默失效，长会话又变慢。现改用 `dsh-session-window` 插件（`github:JiewiW/dsh-session-window`）在运行时包裹会话事件源，升级不会破坏。**不要再用内核补丁实现同一功能**——两个裁剪器会互相打架。该脚本已从仓库移除。
 - 与官方版的完整差异见 [docs/diff-report.md](docs/diff-report.md)。
 - 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `billion-context` 是无法从公共 npm 获取的自定义 fork，指向 `JiewiW/billion-context` 的固定 commit。
-- **必须能访问公网**：引擎与大部分插件走 `registry.npmmirror.com`，另有 9 个插件以 `github:` fork 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
+- **必须能访问公网**：引擎与大部分插件走 `registry.npmmirror.com`，另有 10 个插件以 `github:` fork 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
 - `tools/` 下大多是一次性维护/诊断脚本，内含本机绝对路径（如 `D:\dsh\logs`），**不参与 bootstrap，也无需在新机器上手动运行**；但 `tools/patch-kernel-kind-guards.ps1` 是例外——它被 `DSH.ps1` 的自检链引用，clone 时必须带上整个 `tools/` 目录。
 
 ## 目录结构
