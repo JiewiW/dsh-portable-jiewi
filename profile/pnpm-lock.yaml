@@ -108,8 +108,8 @@ importers:
         specifier: 0.3.1
         version: 0.3.1
       dsh-subtodo-trace:
-        specifier: github:JiewiW/dsh-subtodo-trace#2db332fe7171b9972fce17f8c890f8774a677713
-        version: https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/2db332fe7171b9972fce17f8c890f8774a677713
+        specifier: github:JiewiW/dsh-subtodo-trace#c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d
+        version: https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d
       dsh-token-badges:
         specifier: github:JiewiW/dsh-token-badges
         version: https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89
@@ -1188,9 +1188,9 @@ packages:
     peerDependencies:
       '@deepseek-ai/dsh': '>=0.1.5-rc.1 <0.2.0 || >=0.2.0-rc.1 <0.3.0-0'
 
-  dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/2db332fe7171b9972fce17f8c890f8774a677713:
-    resolution: {gitHosted: true, integrity: sha512-lF+6hBsWtJ7EbGnfJDnbtArQgVwfM4+mAX6TSygFaE0SQifvquxa33LvLaQGPjeEw1PmmSRhnrIrUvhP2Zfk5Q==, tarball: https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/2db332fe7171b9972fce17f8c890f8774a677713}
-    version: 0.2.0
+  dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d:
+    resolution: {gitHosted: true, integrity: sha512-XUqc95uztq0ZODflRR908tPjvt6fVisCgdI5dDyotwpF4yX1a7V+xiArPsH/o7nC+5zWpNfMcrW1JZhaILRdBw==, tarball: https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d}
+    version: 0.4.0
     peerDependencies:
       '@deepseek-ai/dsh': '>=0.2.0-rc.1 <0.3.0-0'
 
@@ -2559,7 +2559,7 @@ snapshots:
 
   dsh-step-governor@0.3.1: {}
 
-  dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/2db332fe7171b9972fce17f8c890f8774a677713: {}
+  dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d: {}
 
   dsh-token-badges@https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89: {}
 

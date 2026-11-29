@@ -30,6 +30,7 @@
 - 自研插件：`dsh-cot-anchor`、`dsh-derive-watcher`、`dsh-doc-review`、`dsh-injection-tune`、`dsh-step-governor`，以及 JiewiW 名下多个 GitHub 插件。
 - **2026-11-29 新增**：`dsh-subtodo-trace`（当前 `github:JiewiW/dsh-subtodo-trace#2db332f`，v0.2.0）——步骤轨迹插件，机械记录每步工具事实并在子任务边界打语义标签，零 LLM 调用。本机原以 `link:D:/dsh/...` 装入，配方改以固定 commit 的 GitHub 引用记录以保证另一台机器可复现安装。github fork 插件由 9 个增至 10 个。
 - **2026-11-29 升级**：`dsh-subtodo-trace` 由 v0.1.0（`89e4124`）升级到 v0.2.0（`2db332f`），侧栏改为 subtodo 时间线、移除机械摘要兜底；配方 pin 与 lock（importer/packages/snapshots 三处）同步更新，integrity 与 codeload tarball 实测一致。
+- **2026-11-29 再升级**：`dsh-subtodo-trace` 由 v0.2.0（`2db332f`）连升到 v0.4.0（`c0b4ed4`；中间 v0.3.0 跨 turn 提醒/归属修复与侧栏增强、v0.3.1 漏发 turn/end 切段修复、v0.4.0 侧栏步骤轨迹倒序显示）；配方 pin 与 lock 三处同步，integrity 由 codeload tarball 实测。
 - `billion-context` 为自定义 fork，npm registry 无该版本，必须指向 GitHub。
 - 插件包体不入库，只在 profile 清单/锁文件中记录版本。
 - **2026-11-29 技能迁移**：新增 `skills/`（29 个技能目录 / 38 文件），bootstrap 第 3 步部署到 `~/.dsh/skills`（只覆盖仓库带来的同名技能，目标机其余技能保留，`-SkipSkills` 可跳过）。技能正文已参数化脱敏（`<HOME>` / `<DSH_ROOT>` / `<GIT_EMAIL>` / `<TARGET_USER>`），不含打包机绝对路径、真实邮箱或账号；`memory/`（记忆、会话转录）不入库。
