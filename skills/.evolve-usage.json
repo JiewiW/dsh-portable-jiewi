@@ -1,0 +1,30 @@
+{
+  "dsh-plugin-dev-hardrules": {
+    "createdAt": "2026-09-14T10:03:59.761Z",
+    "events": [
+      {
+        "at": "2026-09-14T10:03:59.761Z",
+        "event": "used"
+      },
+      {
+        "at": "2026-09-15T02:29:55.694Z",
+        "event": "used"
+      },
+      {
+        "at": "2026-09-15T07:33:11.598Z",
+        "event": "used"
+      }
+    ],
+    "lastActivityAt": "2026-09-15T07:33:11.598Z"
+  },
+  "plugin-patch-callsite-diagnosis": {
+    "createdAt": "2026-09-15T03:31:56.280Z",
+    "events": [
+      {
+        "at": "2026-09-15T03:31:56.280Z",
+        "event": "crystallized"
+      }
+    ],
+    "lastActivityAt": "2026-09-15T03:31:56.280Z"
+  }
+}

@@ -3,13 +3,16 @@
   dsh-portable 一键引导：把当前仓库还原成一套可直接运行的定制 DSH。
 
 .DESCRIPTION
-  做四件事（全部幂等，可重复执行）：
-    1. 在仓库根目录安装 DSH 引擎依赖（@deepseek-ai/dsh@0.2.0-rc.2 + node-pty）。
+  做五件事（全部幂等，可重复执行）：
+    1. 在仓库根目录安装 DSH 引擎依赖（@deepseek-ai/dsh@0.2.2-rc.5 + node-pty）。
     2. 把 profile/ 里的清单、patch 和锁文件部署到 ~/.dsh/profiles/web。
-    3. 在 profile 目录执行 pnpm install，按 plugins.txt 锁定的版本安装全部插件
+    3. 把仓库 skills/ 里的技能目录部署到 ~/.dsh/skills（只覆盖仓库带来的技能，
+       不动目标机上其余技能；可用 -SkipSkills 跳过）。仓库内技能均已参数化脱敏，
+       不含打包机绝对路径/邮箱/账号。
+    4. 在 profile 目录执行 pnpm install，按 pnpm-lock.yaml 锁定的版本安装全部插件
        （第三方插件只记录清单和版本，包体不入库；billion-context 等自定义 fork
        直接指向 JiewiW 名下的 GitHub commit）。
-    4. 调用 DSH.ps1 的启动自检链，自动重打所有内核/插件补丁 —— 补丁零手工操作。
+    5. 调用 DSH.ps1 的启动自检链，自动重打所有内核/插件补丁 —— 补丁零手工操作。
 
   用法（在新机器上）：
       powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
@@ -23,13 +26,16 @@ param(
     [string]$NodeHome = '',
     [int]$WebPort = 3080,
     [switch]$SkipLaunch,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$SkipSkills
 )
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = $PSScriptRoot
 $ProfileSource = Join-Path $RepoRoot 'profile'
 $ProfileTarget = Join-Path $env:USERPROFILE '.dsh\profiles\web'
+$SkillsSource = Join-Path $RepoRoot 'skills'
+$SkillsTarget = Join-Path $env:USERPROFILE '.dsh\skills'
 
 function Write-Step([string]$msg) { Write-Host "`n[bootstrap] $msg" -ForegroundColor Cyan }
 
@@ -70,7 +76,24 @@ foreach ($name in @('package.json', 'pnpm-lock.yaml', '.npmrc', 'cordis.patch.ym
 }
 Write-Host '  profile 配置已同步（node_modules 与会话数据保持原样）。' -ForegroundColor Green
 
-# ------------------------------------------------------- 3) 安装插件 ---
+# ------------------------------------------------------- 3) 部署 skills ---
+if ($SkipSkills) {
+    Write-Step '已跳过 skills 部署（-SkipSkills）。'
+} elseif (Test-Path -LiteralPath $SkillsSource) {
+    Write-Step "部署 skills 到 $SkillsTarget"
+    New-Item -ItemType Directory -Force -Path $SkillsTarget | Out-Null
+    $deployed = 0
+    foreach ($dir in Get-ChildItem -LiteralPath $SkillsSource -Directory) {
+        # 只覆盖仓库带来的同名技能目录；目标机其余技能原样保留
+        Copy-Item -LiteralPath $dir.FullName -Destination $SkillsTarget -Recurse -Force
+        $deployed++
+    }
+    Write-Host "  $deployed 个技能目录已同步到 ~/.dsh/skills（其余技能未触碰）。" -ForegroundColor Green
+} else {
+    Write-Host "  [!!] 仓库无 skills/ 目录，跳过技能部署。" -ForegroundColor Yellow
+}
+
+# ------------------------------------------------------- 4) 安装插件 ---
 Write-Step '安装 profile 插件（版本由 pnpm-lock.yaml 锁定）'
 Push-Location -LiteralPath $ProfileTarget
 try {
@@ -78,7 +101,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "插件安装失败（exit $LASTEXITCODE）。" }
 } finally { Pop-Location }
 
-# ------------------------------------------------------- 4) 启动 + 补丁链 ---
+# ------------------------------------------------------- 5) 启动 + 补丁链 ---
 if ($SkipLaunch) {
     Write-Step '已跳过启动（--SkipLaunch）。首次启动请运行：'
     Write-Host "  powershell -ExecutionPolicy Bypass -File .\DSH.ps1 -DshRoot '$RepoRoot'" -ForegroundColor Yellow

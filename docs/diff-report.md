@@ -32,6 +32,7 @@
 - **2026-11-29 升级**：`dsh-subtodo-trace` 由 v0.1.0（`89e4124`）升级到 v0.2.0（`2db332f`），侧栏改为 subtodo 时间线、移除机械摘要兜底；配方 pin 与 lock（importer/packages/snapshots 三处）同步更新，integrity 与 codeload tarball 实测一致。
 - `billion-context` 为自定义 fork，npm registry 无该版本，必须指向 GitHub。
 - 插件包体不入库，只在 profile 清单/锁文件中记录版本。
+- **2026-11-29 技能迁移**：新增 `skills/`（29 个技能目录 / 38 文件），bootstrap 第 3 步部署到 `~/.dsh/skills`（只覆盖仓库带来的同名技能，目标机其余技能保留，`-SkipSkills` 可跳过）。技能正文已参数化脱敏（`<HOME>` / `<DSH_ROOT>` / `<GIT_EMAIL>` / `<TARGET_USER>`），不含打包机绝对路径、真实邮箱或账号；`memory/`（记忆、会话转录）不入库。
 
 ### 2.3 运行数据（必须排除）
 

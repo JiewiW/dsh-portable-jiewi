@@ -18,10 +18,11 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 
 1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.2.2-rc.5` + `node-pty`）；
 2. 把 `profile/` 的配置同步到 `~/.dsh/profiles/web`（不动已有 node_modules 与会话数据）；
-3. 在该 profile 内 `pnpm install`，按锁文件安装全部插件；
-4. 调用 `DSH.ps1` 的自检链，自动重打所有内核/插件补丁——**补丁零手工操作**。
+3. 把 `skills/` 里的技能目录同步到 `~/.dsh/skills`（只覆盖仓库带来的同名技能，目标机其余技能保留；技能已参数化脱敏，不含打包机路径/邮箱/账号）；
+4. 在该 profile 内 `pnpm install`，按锁文件安装全部插件；
+5. 调用 `DSH.ps1` 的自检链，自动重打所有内核/插件补丁——**补丁零手工操作**。
 
-可加参数：`-WebPort 3080`（端口）、`-NodeHome 'D:\Software\nodejs'`（Node 路径）、`-SkipLaunch`（只装不启动）、`-NoBrowser`。
+可加参数：`-WebPort 3080`（端口）、`-NodeHome 'D:\Software\nodejs'`（Node 路径）、`-SkipLaunch`（只装不启动）、`-NoBrowser`、`-SkipSkills`（不部署技能）。
 
 ## 这是什么 / 不是什么
 
@@ -43,12 +44,14 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 | `patch-auto-memory-wait-discipline.ps1` | 把"等待纪律"注入 dsh-auto-memory 每轮铭文位；幂等，**不参与自检链**，插件升级后需手动重跑 |
 | `tools/patch-*.mjs`、`tools/patches/`、`tools/patch-kernel-kind-guards.ps1` | 补丁事实源与期望 SHA256；后者被自检链直接调用 |
 | `profile/` | web profile 的清单、patch 与锁文件（部署到 `~/.dsh/profiles/web`） |
+| `skills/` | 29 个自研/整理技能目录（部署到 `~/.dsh/skills`；均已参数化脱敏） |
 | `docs/` | 差异报告与迁移/故障记录 |
 
 ## 安全说明
 
 - 会话记录（`.jsonl`）、日志、`.env`、API key、凭据文件均由 `.gitignore` 排除，**不入库**。
 - `profile/cordis.patch.yml` 中的账号 ID 已脱敏为占位符，首次在新机器启动后需按实际账号回填。
+- `skills/` 下的技能正文已把打包机路径/用户名/邮箱参数化为 `<HOME>` / `<DSH_ROOT>` / `<GIT_EMAIL>` 等占位符；记忆与会话转录**不入库**。
 - 本仓库为私有；即便如此，提交前仍应确认无新增的敏感信息。
 
 ---
