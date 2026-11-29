@@ -35,7 +35,7 @@
     "dsh-skill-manager": "0.1.3",
     "dsh-skill-quality-gate": "github:JiewiW/dsh-skill-quality-gate",
     "dsh-step-governor": "0.3.1",
-    "dsh-subtodo-trace": "github:JiewiW/dsh-subtodo-trace#89e412493f66fdeec328fc38c12ce5895cf21bd9",
+    "dsh-subtodo-trace": "github:JiewiW/dsh-subtodo-trace#2db332fe7171b9972fce17f8c890f8774a677713",
     "dsh-token-badges": "github:JiewiW/dsh-token-badges"
   },
   "dsh": {
