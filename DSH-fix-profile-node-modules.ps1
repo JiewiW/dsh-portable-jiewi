@@ -94,6 +94,20 @@ function Test-ProfileNodeModulesHealth {
     }
 
     if ($topDirs -lt $MinDirs) {
+        # 精简布局（单依赖沙箱 profile，如 sb-side-coder-flash 只有 .pnpm + 1 个插件）
+        # 顶层目录天然 < 阈值；只要 package.json 声明的直接依赖都在位，就不是损坏。
+        # 否则每次启动都会把它判死、重建一遍并堆积 node_modules.bak-broken-*。
+        if (-not [string]::IsNullOrWhiteSpace($PackageJsonPath) -and (Test-Path -LiteralPath $PackageJsonPath)) {
+            try {
+                $thinPkg = Get-Content -LiteralPath $PackageJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+                $thinDeps = @()
+                if ($null -ne $thinPkg.dependencies) { $thinDeps = @($thinPkg.dependencies.PSObject.Properties.Name) }
+                $thinMissing = @($thinDeps | Where-Object { -not (Test-Path -LiteralPath (Join-Path $NodeModulesPath $_)) })
+                if ($thinMissing.Count -eq 0) {
+                    return [pscustomobject]@{ Healthy = $true; Reason = "OK (直接依赖齐全 $($thinDeps.Count) 个；顶层 $topDirs 属精简布局)"; TopDirs = $topDirs; HasModulesYaml = $hasYaml }
+                }
+            } catch { }
+        }
         return [pscustomobject]@{ Healthy = $false; Reason = "顶层目录仅 $topDirs（阈值 $MinDirs）"; TopDirs = $topDirs; HasModulesYaml = $hasYaml }
     }
     return [pscustomobject]@{ Healthy = $true; Reason = 'OK'; TopDirs = $topDirs; HasModulesYaml = $hasYaml }

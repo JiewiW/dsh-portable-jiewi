@@ -37,7 +37,7 @@
 [CmdletBinding()]
 param(
     [string]$SessionRoot = (Join-Path $env:USERPROFILE '.dsh\sessions'),
-    [string]$QuarantineRoot = (Join-Path $PSScriptRoot 'backup\session-encoding-strays'),
+    [string]$QuarantineRoot = '',
     [ValidateSet('zstd', 'none')]
     [string]$Compression = 'zstd',
     [switch]$Silent,
@@ -46,6 +46,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# $PSScriptRoot is empty in a param default under PS 5.1 + `powershell -File`.
+if ([string]::IsNullOrWhiteSpace($QuarantineRoot)) {
+    $QuarantineRoot = Join-Path $PSScriptRoot 'backup\session-encoding-strays'
+}
 
 function Write-Info {
     param([string]$Message)

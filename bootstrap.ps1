@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   dsh-portable 一键引导：把当前仓库还原成一套可直接运行的定制 DSH。
 

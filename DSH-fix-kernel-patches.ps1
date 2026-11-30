@@ -97,10 +97,17 @@ $steps += Invoke-PatchStep -Label '内核 P4 补丁（agent-loop/compaction/tool
     (Join-Path $DshRoot 'tools\patch-agent-loop.mjs'), 'apply', '--yes'
 )
 
-$steps += Invoke-PatchStep -Label '生成中途截停 soft-cut 端口（0.2.2）' -Arguments @(
-    (Join-Path $DshRoot 'tools\patch-softcut-port-022.mjs'), 'apply', '--yes'
-)
-
+# 「生成中途截停 soft-cut 端口」：0.2.2 内核原生提供该能力，这个补丁器只在需要
+# 重建旧行为时才用得到。它没有随配方入库（tools/ 下不存在），所以工具缺失时
+# 记一条跳过而不是失败——否则每次启动都会把自检打红。
+$softcutPortTool = Join-Path $DshRoot 'tools\patch-softcut-port-022.mjs'
+if (Test-Path -LiteralPath $softcutPortTool) {
+    $steps += Invoke-PatchStep -Label '生成中途截停 soft-cut 端口（0.2.2）' -Arguments @(
+        $softcutPortTool, 'apply', '--yes'
+    )
+} else {
+    Write-Host "  [skip] 生成中途截停 soft-cut 端口：工具未随配方入库（$softcutPortTool）；0.2.2 内核原生支持该能力" -ForegroundColor DarkYellow
+}
 $steps += Invoke-PatchStep -Label '会话格式未知事件放行（记忆中枢加载）' -Arguments @(
     (Join-Path $DshRoot 'tools\patch-session-format-unknown-events.mjs')
 )

@@ -1,4 +1,4 @@
-#
+﻿#
 #    DSH one-click launcher (local machine build)
 #
 #    Purpose: Start the dsh web service in the foreground (default http://127.0.0.1:3080).
@@ -31,7 +31,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$DshRoot  = $PSScriptRoot,
+    [string]$DshRoot  = '',
     [string]$NodeHome = '',
     [int]$WebPort     = 3080,
     [switch]$NoSelfCheck,
@@ -52,6 +52,15 @@ param(
     # instance when cleaning up. By default we kill the whole tree.
     [switch]$KeepOrphanChildren
 )
+
+# $PSScriptRoot is EMPTY inside a param default when this script is started with
+# `powershell -File` under Windows PowerShell 5.1 (CmdletBinding scripts bind
+# parameters before $PSScriptRoot/$PSCommandPath are populated; it works with
+# pwsh 7 or when the script is invoked with &). Resolve it here instead, so the
+# documented daily start command works on PS 5.1 too.
+if ([string]::IsNullOrWhiteSpace($DshRoot)) {
+    $DshRoot = $PSScriptRoot
+}
 
 # dsh-session-kit and dsh-auto-memory both register a tool named "memory_read"; DSH
 # throws "tool \"memory_read\" is already registered" on collision. Memory tools

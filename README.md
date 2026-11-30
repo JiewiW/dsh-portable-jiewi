@@ -138,6 +138,7 @@ powershell -ExecutionPolicy Bypass -File D:\dsh\DSH.ps1
   ```powershell
   pnpm install --fetch-timeout=300000 --fetch-retries=5 --network-concurrency=3
   ```
+- **启动时出现 `[skip] 生成中途截停 soft-cut 端口`**：这是**已知缺口**，不是安装失败。`tools/patch-softcut-port-022.mjs`（把「生成中途截停」移植到 0.2.2 内核的补丁器）没有随配方入库，仓库里也没有它的来源。自检链会跳过它而不是报错。代价是：`dsh-cot-anchor` 启动时会提示「当前内核没有掐断能力：宿主钩子 agent/soft-cut 不存在」，其「生成中途截停」类判定本次不生效（工具参数校验失败时的恢复指引不受影响）。要补齐这个能力，需要先实现该补丁器并提交进 `tools/`。
 - **clone 说没有权限**：说明这个 GitHub 账号还没被加进仓库成员，找仓库 owner 加一下权限。
 - **插件没加载、页面空白**：多半是第 4 步的账号 ID 没填，或者 profile 没装全。重跑一次第 3 步的 bootstrap，再填一遍账号 ID。
 - **还是不行**：把 PowerShell 窗口里的报错整段复制下来，别只截最后一行，拿去排查。

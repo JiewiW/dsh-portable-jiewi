@@ -1,4 +1,4 @@
-<#
+﻿<#
 bili-ref-watch.ps1
 
 Purpose

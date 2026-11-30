@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Idempotent self-check: repair dsh-liangshen 0.4.21 lever so a committed
   preset switch updates the visible state even when the session projection
@@ -9,9 +9,11 @@
   portable; a missing golden copy is reported as a warning, not a hard failure.
 #>
 [CmdletBinding()]
-param([switch]$Silent, [string]$DshRoot = $PSScriptRoot)
+param([switch]$Silent, [string]$DshRoot = '')
 
 $ErrorActionPreference = 'Stop'
+# $PSScriptRoot is empty in a param default under PS 5.1 + `powershell -File`.
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 $profileRoot = Join-Path $env:USERPROFILE '.dsh\profiles\web'
 $lib  = Join-Path $profileRoot 'node_modules\@linxin666\dsh-liangshen\lib\client.js'
 $src  = Join-Path $profileRoot 'node_modules\@linxin666\dsh-liangshen\src\client\lever-controller.ts'
