@@ -51,8 +51,8 @@ importers:
         specifier: 0.4.21
         version: 0.4.21
       billion-context:
-        specifier: github:JiewiW/billion-context#master
-        version: https://codeload.github.com/JiewiW/billion-context/tar.gz/9c1f7ad4bbcc2996379ab9f2bb54758caf989598(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
+        specifier: github:JiewiW/billion-context#v0.2.29
+        version: https://codeload.github.com/JiewiW/billion-context/tar.gz/f6c9c72d677e2b2c080b3b0dea82eef8f71cfc13(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
       dsh-connect-trae:
         specifier: 4.19.3
         version: 4.19.3(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(ws@8.21.3)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(ws@8.21.3)(zod@4.6.6))
@@ -904,9 +904,9 @@ packages:
   bignumber.js@9.3.1:
     resolution: {integrity: sha512-Ko0uX15oIUS7wJ3Rb30Fs6SkVbLmPBAKdlm7q9+ak9bbIeFf0MwuBsQV6z7+X768/cHsfg+WlysDWJcmthjsjQ==}
 
-  billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/9c1f7ad4bbcc2996379ab9f2bb54758caf989598:
-    resolution: {gitHosted: true, integrity: sha512-yoDTjfiFhXZHELNa6P99MeOJFkLy3Aj51c7vCRnZ+OWV6j0KrayAvSiJQvlHXduG+RgiW0lbnVCY8kf5osQApA==, tarball: https://codeload.github.com/JiewiW/billion-context/tar.gz/9c1f7ad4bbcc2996379ab9f2bb54758caf989598}
-    version: 0.2.28
+  billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/f6c9c72d677e2b2c080b3b0dea82eef8f71cfc13:
+    resolution: {gitHosted: true, integrity: sha512-PxmQMIl60RT0MnofaGbF+6VpRLs/4D+O/w65To8q8ri5nxWHmgm+1YMmrrwHGyiIB0pzkW601IRakOr30mHuUA==, tarball: https://codeload.github.com/JiewiW/billion-context/tar.gz/f6c9c72d677e2b2c080b3b0dea82eef8f71cfc13}
+    version: 0.2.29
     engines: {node: '>=20'}
     peerDependencies:
       '@deepseek-ai/cordis': ^4.0.1
@@ -2365,7 +2365,7 @@ snapshots:
 
   bignumber.js@9.3.1: {}
 
-  billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/9c1f7ad4bbcc2996379ab9f2bb54758caf989598(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0):
+  billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/f6c9c72d677e2b2c080b3b0dea82eef8f71cfc13(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0):
     dependencies:
       '@deepseek-ai/dsh-brand': 0.2.2-rc.5
       '@deepseek-ai/dsh-llm': 0.2.2-rc.5

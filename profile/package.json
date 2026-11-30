@@ -16,7 +16,7 @@
     "@deepseek-ai/schemastery": "~3.19.0",
     "@earendil-works/pi-ai": "1.6.1",
     "@linxin666/dsh-web-all": "0.4.21",
-    "billion-context": "github:JiewiW/billion-context#master",
+    "billion-context": "github:JiewiW/billion-context#v0.2.29",
     "dsh-connect-trae": "4.19.3",
     "dsh-connect-workbuddy": "5.33.0",
     "dsh-cot-anchor": "0.4.7",

@@ -355,6 +355,12 @@ if (-not $NoSelfCheck) {
         # plugins wholesale and wipe the patch, so we re-apply it every launch.
         # This is exactly why the previous fault kept recurring.
         @{ File = 'DSH-fix-session-kit-memory.ps1'; Label = 'session-kit memory-tools disabled (avoid collision with auto-memory)' },
+        # Idempotent. Exposes dsh-compaction-basic's tunable knobs in the Settings page:
+        # patches the pnpm-store copy's Config schema with .volatile() (wiped by every
+        # pnpm install / DSH upgrade) and keeps the dsh-compaction-settings plugin mounted
+        # in the profile. Without this, compaction thresholds are hardcoded defaults and
+        # the model can hit native forced compaction before the soft prompt is honored.
+        @{ File = 'DSH-fix-compaction-settings.ps1'; Label = 'compaction knobs exposed in Settings (volatile schema + settings plugin)' },
         # Idempotent. session-kit 7.0.0's route-guard requires
         # peer.principal.kind === 'owner', but principal only exists in DSH
         # 0.2.2+ (0.2.2-rc.5 Peer ctor takes options.principal). Our host is
