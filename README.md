@@ -138,10 +138,21 @@ powershell -ExecutionPolicy Bypass -File D:\dsh\DSH.ps1
   ```powershell
   pnpm install --fetch-timeout=300000 --fetch-retries=5 --network-concurrency=3
   ```
-- **启动时出现 `[skip] 生成中途截停 soft-cut 端口`**：这是**已知缺口**，不是安装失败。`tools/patch-softcut-port-022.mjs`（把「生成中途截停」移植到 0.2.2 内核的补丁器）没有随配方入库，仓库里也没有它的来源。自检链会跳过它而不是报错。代价是：`dsh-cot-anchor` 启动时会提示「当前内核没有掐断能力：宿主钩子 agent/soft-cut 不存在」，其「生成中途截停」类判定本次不生效（工具参数校验失败时的恢复指引不受影响）。要补齐这个能力，需要先实现该补丁器并提交进 `tools/`。
+- **启动时出现 `[skip] 生成中途截停 soft-cut 端口`**：正常情况下不会再出现——`tools/patch-softcut-port-022.mjs` 已随配方入库，自检链会自动把「生成中途截停」能力幂等移植到 0.2.2 内核（补完重启 DSH 生效，`dsh-cot-anchor` 设置页应显示掐断能力正常）。若仍看到 `[skip]`，说明 `tools/` 下缺这个补丁器（旧配方或文件没同步全），补齐即可；这时 `dsh-cot-anchor` 的「生成中途截停」类判定本次不生效。
+- **bootstrap 提示「账号占位符未回填」**：`cordis.patch.yml` 里的 `<ACCOUNT_ID_CN>` / `<ACCOUNT_ID_2>` 是脱敏占位符，必须按第 4 步换成你的真实账号 ID，否则私聊/群聊路由不生效。这是提示不是报错，回填后重启即可。
+- **想检查配方本身有没有漏文件**：跑 `node tools/selfcheck-recipe.mjs`。它会扫描所有脚本引用、自检链清单、profile 部署清单，发现"配方里引用了但没入库"的文件就报红退出（退出码 1）。
 - **clone 说没有权限**：说明这个 GitHub 账号还没被加进仓库成员，找仓库 owner 加一下权限。
 - **插件没加载、页面空白**：多半是第 4 步的账号 ID 没填，或者 profile 没装全。重跑一次第 3 步的 bootstrap，再填一遍账号 ID。
 - **还是不行**：把 PowerShell 窗口里的报错整段复制下来，别只截最后一行，拿去排查。
+
+### 旧机遗留脚本（保留兼容，新机无需理会）
+
+配方里保留几个仅供旧安装使用的脚本，**新机启动流程不会调用它们**，看到文件名不必处理：
+
+- `patch-claim-split-tail-style.ps1`、`tools/patch-session-append-ignorable.mjs`：旧版文案/会话补丁，0.2.2 内核已不需要。
+- `DSH-fix-softcut-unlimited.ps1`、`DSH-restore-softcut-unlimited.ps1`：旧版"无限软切"实验补丁；当前软切能力统一由 `tools/patch-softcut-port-022.mjs` 提供。
+
+它们留在仓库里只是为了给旧安装留一条回退路径；删除与否不影响新机部署。
 
 ### 一句话记住
 

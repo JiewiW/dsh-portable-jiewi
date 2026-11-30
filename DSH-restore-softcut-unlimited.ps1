@@ -51,10 +51,11 @@
 [CmdletBinding()]
 param(
     [switch]$Silent,
-    [string]$DshRoot = 'D:\dsh'
+    [string]$DshRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 
 # golden 副本路径：与脚本同目录，脚本在 D:\dsh。
 $GoldenPath = Join-Path $DshRoot 'softcut-port\golden-kernel-infinite.js'

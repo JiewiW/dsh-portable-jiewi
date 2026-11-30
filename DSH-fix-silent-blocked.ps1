@@ -35,10 +35,11 @@
 [CmdletBinding()]
 param(
     [switch]$Silent,
-    [string]$DshRoot = 'D:\dsh'
+    [string]$DshRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 
 # 补丁标记（必须与 tools\patch-agent-loop.mjs 中 p6-blocked-reason 的块标记一致）。
 $PATCH_MARKER = '/* @local-patch p6-blocked-reason */'

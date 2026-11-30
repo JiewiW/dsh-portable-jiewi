@@ -93,8 +93,8 @@ function Get-HostConnectionVersion {
     $patterns = @(
         (Join-Path $ProfileRoot 'node_modules\@deepseek-ai\dsh-client-connection\package.json'),
         (Join-Path $ProfileRoot 'node_modules\.pnpm\@deepseek-ai+dsh-client-connection@*\node_modules\@deepseek-ai\dsh-client-connection\package.json'),
-        'D:\dsh\node_modules\@deepseek-ai\dsh-client-connection\package.json',
-        'D:\dsh\node_modules\.pnpm\@deepseek-ai+dsh-client-connection@*\node_modules\@deepseek-ai\dsh-client-connection\package.json'
+        (Join-Path $PSScriptRoot 'node_modules\@deepseek-ai\dsh-client-connection\package.json'),
+        (Join-Path $PSScriptRoot 'node_modules\.pnpm\@deepseek-ai+dsh-client-connection@*\node_modules\@deepseek-ai\dsh-client-connection\package.json')
     )
     $versions = @()
     foreach ($pattern in $patterns) {

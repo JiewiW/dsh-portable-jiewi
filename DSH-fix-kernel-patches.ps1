@@ -36,10 +36,12 @@
 [CmdletBinding()]
 param(
     [switch]$Silent,
-    [string]$DshRoot = 'D:\dsh'
+    [string]$DshRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
+# $PSScriptRoot 在 PS 5.1 + `powershell -File` 下的 param 默认值里为空，body 里回落。
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 
 function Invoke-PatchStep {
     param(
@@ -97,16 +99,17 @@ $steps += Invoke-PatchStep -Label '内核 P4 补丁（agent-loop/compaction/tool
     (Join-Path $DshRoot 'tools\patch-agent-loop.mjs'), 'apply', '--yes'
 )
 
-# 「生成中途截停 soft-cut 端口」：0.2.2 内核原生提供该能力，这个补丁器只在需要
-# 重建旧行为时才用得到。它没有随配方入库（tools/ 下不存在），所以工具缺失时
-# 记一条跳过而不是失败——否则每次启动都会把自检打红。
+# 「生成中途截停 soft-cut 端口」：上游自 0.1.5-rc.3 起移除 agent/soft-cut 钩子，
+# 0.2.2 内核同样没有该能力；patch-softcut-port-022.mjs 随配方入库，负责把已验证
+# 的软切机构幂等移植回 0.2.2 内核（dsh-cot-anchor 的打转打断依赖它）。工具缺失
+# 时记一条跳过而不是失败——避免旧配方或工具未落盘时把整条自检打红。
 $softcutPortTool = Join-Path $DshRoot 'tools\patch-softcut-port-022.mjs'
 if (Test-Path -LiteralPath $softcutPortTool) {
     $steps += Invoke-PatchStep -Label '生成中途截停 soft-cut 端口（0.2.2）' -Arguments @(
         $softcutPortTool, 'apply', '--yes'
     )
 } else {
-    Write-Host "  [skip] 生成中途截停 soft-cut 端口：工具未随配方入库（$softcutPortTool）；0.2.2 内核原生支持该能力" -ForegroundColor DarkYellow
+    Write-Host "  [skip] 生成中途截停 soft-cut 端口：工具未随配方入库（$softcutPortTool）；dsh-cot-anchor 打断能力将失效" -ForegroundColor DarkYellow
 }
 $steps += Invoke-PatchStep -Label '会话格式未知事件放行（记忆中枢加载）' -Arguments @(
     (Join-Path $DshRoot 'tools\patch-session-format-unknown-events.mjs')

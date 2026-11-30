@@ -30,18 +30,21 @@
 #>
 [CmdletBinding()]
 param(
-    [switch]$Silent
+    [switch]$Silent,
+    [string]$DshRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+# 脚本在 tools/ 子目录；$DshRoot 为空时回落到父目录（PS 5.1 param 默认值里 $PSScriptRoot 为空）。
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = Split-Path -Parent $PSScriptRoot }
 
 function Log-Info { param([string]$Message) if (-not $Silent) { Write-Host ("  [patch-kind] " + $Message) -ForegroundColor DarkCyan } }
 function Log-Warn { param([string]$Message) if (-not $Silent) { Write-Host ("  [patch-kind] !!! " + $Message) -ForegroundColor Yellow } }
 function Log-Ok   { param([string]$Message) if (-not $Silent) { Write-Host ("  [patch-kind] ✓ " + $Message) -ForegroundColor Green } }
 
 # ========================================================== 1) 定位内核文件 ---
-$kernelDir = Get-ChildItem 'D:\dsh\node_modules\.pnpm' -Directory -Filter '@deepseek-ai+dsh-agent-loop*' |
+$kernelDir = Get-ChildItem (Join-Path $DshRoot 'node_modules\.pnpm') -Directory -Filter '@deepseek-ai+dsh-agent-loop*' -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $kernelDir) { return [PSCustomObject]@{ ok = $false; reason = 'kernel-dir-not-found' } }
 

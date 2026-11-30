@@ -16,11 +16,12 @@
 param(
   [string[]]$Plugin = @('dsh-injection-tune', 'dsh-cot-anchor'),
   [string]$ProfileRoot = "$env:USERPROFILE\.dsh\profiles",
-  [string]$DshRoot = 'D:\dsh',
+  [string]$DshRoot = '',
   [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 $utf8 = New-Object System.Text.UTF8Encoding $false
 function Read-JsonUtf8([string]$p) {
   # PS 5.1 的 Get-Content -Raw 按 ANSI(GBK) 解码 UTF-8，会把中文读坏导致

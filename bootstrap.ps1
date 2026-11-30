@@ -76,6 +76,27 @@ foreach ($name in @('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.n
 }
 Write-Host '  profile 配置已同步（node_modules 与会话数据保持原样）。' -ForegroundColor Green
 
+# 账号占位符校验（缺陷报告 #13）：cordis.patch.yml 里的 <ACCOUNT_ID_CN>/<ACCOUNT_ID_2>
+# 是脱敏占位符，需在本机回填为真实账号才能命中私聊/群聊路由。bootstrap 不自动猜值，
+# 只在未回填时醒目提示，避免"配置看着对、实际路由全不生效"的静默失效。
+$patchFile = Join-Path $ProfileTarget 'cordis.patch.yml'
+if (Test-Path -LiteralPath $patchFile) {
+    $patchText = Get-Content -LiteralPath $patchFile -Raw -Encoding UTF8
+    $placeholders = @()
+    foreach ($ph in @('<ACCOUNT_ID_CN>', '<ACCOUNT_ID_2>')) {
+        if ($patchText.Contains($ph)) { $placeholders += $ph }
+    }
+    if ($placeholders.Count -gt 0) {
+        Write-Host ''
+        Write-Host ("  [!!] cordis.patch.yml 仍有 {0} 个账号占位符未回填：{1}" -f $placeholders.Count, ($placeholders -join ', ')) -ForegroundColor Yellow
+        Write-Host '       请在 ~/.dsh/profiles/web/cordis.patch.yml 中把占位符替换为你的真实账号 ID，' -ForegroundColor Yellow
+        Write-Host '       否则私聊/群聊路由规则不会命中。回填后重启 DSH 生效。' -ForegroundColor Yellow
+        Write-Host ''
+    } else {
+        Write-Host '  账号占位符已回填（cordis.patch.yml 无 <ACCOUNT_ID_*> 残留）。' -ForegroundColor Green
+    }
+}
+
 # ------------------------------------------------------- 3) 部署 skills ---
 if ($SkipSkills) {
     Write-Step '已跳过 skills 部署（-SkipSkills）。'

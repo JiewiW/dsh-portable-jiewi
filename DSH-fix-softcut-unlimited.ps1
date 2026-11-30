@@ -42,10 +42,11 @@
 [CmdletBinding()]
 param(
     [switch]$Silent,
-    [string]$DshRoot = 'D:\dsh'
+    [string]$DshRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 
 # 补丁标记（本脚本专属，与 apply-softcut-port.mjs 的 p4 标记并行）。
 $PATCH_MARKER = '/* @local-patch p5-softcut-unlimited */'

@@ -449,7 +449,15 @@ if (-not $NoSelfCheck) {
             Write-Host ("  [skip] {0}: {1} not found" -f $check.Label, $check.File) -ForegroundColor DarkYellow
             continue
         }
-        try { $result = & $scriptPath -Silent }
+        try {
+            # 仅对声明了 -DshRoot 的脚本传参：PS 5.1 下 param 默认值拿不到 $PSScriptRoot，
+            # 这些脚本需要显式根目录才不会把补丁打到 'D:\dsh'（缺陷报告 #4.1/#8）。
+            # 其余脚本不接受该参数，盲传会报「未知参数」，故按参数元数据判断。
+            $acceptsRoot = $false
+            try { $acceptsRoot = (Get-Command $scriptPath -ErrorAction Stop).Parameters.ContainsKey('DshRoot') } catch { }
+            if ($acceptsRoot) { $result = & $scriptPath -Silent -DshRoot $DshRoot }
+            else { $result = & $scriptPath -Silent }
+        }
         catch {
             Write-Host ("  [fail] {0}: {1}" -f $check.Label, $_.Exception.Message) -ForegroundColor Yellow
             continue
@@ -592,7 +600,7 @@ if (-not $NoSelfCheck) {
     $silentBlockedCheck = Join-Path $DshRoot 'DSH-fix-silent-blocked.ps1'
     if (Test-Path -LiteralPath $silentBlockedCheck) {
         try {
-            $silentBlocked = & $silentBlockedCheck -Silent
+            $silentBlocked = & $silentBlockedCheck -Silent -DshRoot $DshRoot
             if ($silentBlocked.Failed) {
                 Write-Host ("  [!!] turn silent-blocked repair NOT applied: {0}" -f $silentBlocked.Detail) -ForegroundColor Red
                 Write-Host '       Kernel p6-blocked-reason patch re-apply failed; upstream structure may have changed. Run DSH-fix-silent-blocked.ps1 manually to inspect anchors.' -ForegroundColor Yellow

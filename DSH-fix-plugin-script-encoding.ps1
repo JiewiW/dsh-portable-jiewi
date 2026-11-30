@@ -41,12 +41,13 @@
 param(
     [switch]$Silent,
     [switch]$DryRun,
-    [string]$DshRoot      = 'D:\dsh',
+    [string]$DshRoot      = '',
     [string]$ProfilesRoot = '',
     [switch]$IncludeProfilePlugins   = $true
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 
 if ([string]::IsNullOrWhiteSpace($ProfilesRoot)) {
     $ProfilesRoot = Join-Path $env:USERPROFILE '.dsh\profiles'

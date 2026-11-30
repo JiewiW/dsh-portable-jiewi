@@ -26,10 +26,11 @@
 [CmdletBinding()]
 param(
     [switch]$DryRun,
-    [string]$DshRoot = 'D:\dsh'
+    [string]$DshRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = Split-Path -Parent $PSScriptRoot }
 $exitCode = 0
 
 function Write-Step([string]$msg) { Write-Host "[治理插件更新] $msg" -ForegroundColor Cyan }
