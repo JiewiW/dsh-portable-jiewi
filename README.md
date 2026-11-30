@@ -44,6 +44,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 | `patch-auto-memory-wait-discipline.ps1` | 把"等待纪律"注入 dsh-auto-memory 每轮铭文位；幂等，**不参与自检链**，插件升级后需手动重跑 |
 | `tools/patch-*.mjs`、`tools/patches/`、`tools/patch-kernel-kind-guards.ps1` | 补丁事实源与期望 SHA256；后者被自检链直接调用 |
 | `profile/` | web profile 的清单、patch 与锁文件（部署到 `~/.dsh/profiles/web`） |
+| `profile/pnpm-workspace.yaml` | profile 的 pnpm 工作区设置：`nodeLinker: hoisted`、`autoInstallPeers: false`、原生构建白名单、**github 依赖的 `allowBuilds` 仓库形式授权**、以及 `minimumReleaseAgeExclude` 发布年龄豁免。**必须随配方一起部署**，否则 git 依赖的构建脚本会被 pnpm 拦下（`ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`） |
 | `skills/` | 29 个自研/整理技能目录（部署到 `~/.dsh/skills`；均已参数化脱敏） |
 | `docs/` | 差异报告与迁移/故障记录 |
 
@@ -128,6 +129,15 @@ powershell -ExecutionPolicy Bypass -File D:\dsh\DSH.ps1
 - **提示 node 不是 v24**：回去装 24 版，或告诉我你的 Node 装在哪，用 `-NodeHome '你的Node路径'` 指过去。注意这只是警告，不会自动帮你装。
 - **提示缺少 pnpm**：回去装 pnpm；装了还认不出，就把 PowerShell 关了重开再试。
 - **下载卡住或报网络错**：多半是没走代理。配一下 git 代理再重试：`git config --global https.proxy http://127.0.0.1:端口`（端口换成你本机代理的端口）。pnpm 走的是 npmmirror 镜像，`github:` 依赖走 codeload.github.com，这两处也要能通。
+- **报 `ERR_PNPM_FETCH_404`（某个包在 npmmirror 上 404）**：镜像同步比 npm 官方源慢，刚发布的版本（如 `dsh-plugin-dev-kb@1.8.6`）会缺 tarball 与元数据。改用官方源重装即可，锁文件里 registry 包只记 integrity、不记 URL，两个源通用：
+  ```powershell
+  cd $env:USERPROFILE\.dsh\profiles\web
+  pnpm install --no-frozen-lockfile --registry=https://registry.npmjs.org
+  ```
+- **报 codeload.github.com 超时**：`github:` 依赖的 tarball 拉取失败，加长超时重试：
+  ```powershell
+  pnpm install --fetch-timeout=300000 --fetch-retries=5 --network-concurrency=3
+  ```
 - **clone 说没有权限**：说明这个 GitHub 账号还没被加进仓库成员，找仓库 owner 加一下权限。
 - **插件没加载、页面空白**：多半是第 4 步的账号 ID 没填，或者 profile 没装全。重跑一次第 3 步的 bootstrap，再填一遍账号 ID。
 - **还是不行**：把 PowerShell 窗口里的报错整段复制下来，别只截最后一行，拿去排查。
