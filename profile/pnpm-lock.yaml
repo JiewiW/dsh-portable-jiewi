@@ -63,8 +63,8 @@ importers:
         specifier: 0.4.7
         version: 0.4.7
       dsh-derive-watcher:
-        specifier: 0.5.0
-        version: 0.5.0
+        specifier: 0.5.1
+        version: 0.5.1
       dsh-doc-review:
         specifier: github:JiewiW/dsh-doc-review#v0.3.7
         version: https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)
@@ -1073,8 +1073,8 @@ packages:
     peerDependencies:
       '@deepseek-ai/dsh': '>=0.1.5-rc.1 <0.2.0 || >=0.2.0-rc.1 <0.3.0-0'
 
-  dsh-derive-watcher@0.5.0:
-    resolution: {integrity: sha512-1C+OoWIfAFZ1YddkIP3Q20iidHfFA09LbvGP4HesV1JkpWAjAL2wInDKCWpEw7eVxA7L78TO5d0FNS1dOVYjNg==}
+  dsh-derive-watcher@0.5.1:
+    resolution: {integrity: sha512-PQ2QK/WOxftRPD0+34TNM9gXeSe2lenaibjgBWL0w/OpWhKP4+JzeObCt4qBtzjuKdraI6hn8Xbr+GQFJpWeBw==}
     peerDependencies:
       '@deepseek-ai/dsh': '>=0.1.5-rc.1 <0.2.0 || >=0.2.0-rc.1 <0.3.0-0'
 
@@ -2486,7 +2486,7 @@ snapshots:
 
   dsh-cot-anchor@0.4.7: {}
 
-  dsh-derive-watcher@0.5.0: {}
+  dsh-derive-watcher@0.5.1: {}
 
   dsh-doc-review@https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5):
     dependencies:

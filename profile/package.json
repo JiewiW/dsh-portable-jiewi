@@ -20,7 +20,7 @@
     "dsh-connect-trae": "4.19.3",
     "dsh-connect-workbuddy": "5.33.0",
     "dsh-cot-anchor": "0.4.7",
-    "dsh-derive-watcher": "0.5.0",
+    "dsh-derive-watcher": "0.5.1",
     "dsh-doc-review": "github:JiewiW/dsh-doc-review#v0.3.7",
     "dsh-gitbash-shell": "^0.55.2",
     "dsh-global-rules": "0.2.2",

@@ -29,7 +29,7 @@
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
     provider: workbuddy
-    model: hy4flash
+    model: hy4flash-free
 - id: dsh-connect-trae
   name: dsh-connect-trae
   config:
@@ -814,18 +814,22 @@
         showNewModelsInMainUi: false
         creditPosition: composer
         lastCatalog:
-          - creditMultiplier: 0.29
+          - id: hy4std
+            name: Hy4
+            contextWindow: 960000
+            maxTokens: 64000
+            creditMultiplier: 0.29
             supportsImages: true
             reasoning:
               supportedEfforts:
                 - high
               defaultEffort: high
               canDisableThinking: false
-            id: hy4std
-            name: Hy4
+          - id: hy4flash-free
+            name: Hy4 flash
             contextWindow: 960000
             maxTokens: 64000
-          - creditMultiplier: 0
+            creditMultiplier: 0
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -851,22 +855,22 @@
                   multiplier: 0
                   displayMode: replace
                 priority: 200
-            id: hy4flash-free
+          - id: hy4flash
             name: Hy4 flash
             contextWindow: 960000
             maxTokens: 64000
-          - creditMultiplier: 0.03
+            creditMultiplier: 0.03
             supportsImages: true
             reasoning:
               supportedEfforts:
                 - high
               defaultEffort: high
               canDisableThinking: false
-            id: hy4flash
-            name: Hy4 flash
-            contextWindow: 960000
-            maxTokens: 64000
-          - creditMultiplier: 0.11
+          - id: deepseek-v4.1-flash
+            name: DeepSeek-V4.1-Flash
+            contextWindow: 1000000
+            maxTokens: 128000
+            creditMultiplier: 0.11
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -895,11 +899,11 @@
                     - start: 0:00
                       end: 23:59
                 priority: 50
-            id: deepseek-v4.1-flash
-            name: DeepSeek-V4.1-Flash
+          - id: glm-5.4
+            name: GLM-5.4
             contextWindow: 1000000
-            maxTokens: 128000
-          - creditMultiplier: 0.69
+            maxTokens: 32768
+            creditMultiplier: 0.69
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -908,10 +912,6 @@
                 - max
               defaultEffort: high
               canDisableThinking: true
-            descriptionZh: 原生多模态模型，擅长视觉理解与专业任务
-            descriptionEn: Native multimodal model, excelling at visual understanding and
-              professional tasks.
-            supportsToolCall: true
             promos:
               - id: tier-standard-2026q3
                 source: tier
@@ -927,39 +927,11 @@
                   textZh: 资源紧张，订阅会员享受优先调度。
                   textEn: Resources are constrained, subscribers receive priority scheduling.
                 priority: 20
-            id: glm-5.4
-            name: GLM-5.4
-            contextWindow: 1000000
-            maxTokens: 32768
-          - creditMultiplier: 0.69
-            supportsImages: true
-            reasoning:
-              supportedEfforts:
-                - low
-                - high
-                - max
-              defaultEffort: high
-              canDisableThinking: false
-            promos:
-              - id: tier-standard-2026q3
-                source: tier
-                modelIds:
-                  - glm-5.4
-                  - glm-5.3
-                  - glm-5.3-flash
-                  - kimi-k2.8-preview
-                  - kimi-k3.1-pro
-                badge:
-                  label: 订阅优先
-                hover:
-                  textZh: 资源紧张，订阅会员享受优先调度。
-                  textEn: Resources are constrained, subscribers receive priority scheduling.
-                priority: 20
-            id: glm-5.3
+          - id: glm-5.3
             name: GLM-5.3
             contextWindow: 1000000
             maxTokens: 64000
-          - creditMultiplier: 0.08
+            creditMultiplier: 0.69
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -983,11 +955,39 @@
                   textZh: 资源紧张，订阅会员享受优先调度。
                   textEn: Resources are constrained, subscribers receive priority scheduling.
                 priority: 20
-            id: glm-5.3-flash
+          - id: glm-5.3-flash
             name: GLM-5.3-Flash
             contextWindow: 1000000
             maxTokens: 131072
-          - creditMultiplier: 0.79
+            creditMultiplier: 0.08
+            supportsImages: true
+            reasoning:
+              supportedEfforts:
+                - low
+                - high
+                - max
+              defaultEffort: high
+              canDisableThinking: false
+            promos:
+              - id: tier-standard-2026q3
+                source: tier
+                modelIds:
+                  - glm-5.4
+                  - glm-5.3
+                  - glm-5.3-flash
+                  - kimi-k2.8-preview
+                  - kimi-k3.1-pro
+                badge:
+                  label: 订阅优先
+                hover:
+                  textZh: 资源紧张，订阅会员享受优先调度。
+                  textEn: Resources are constrained, subscribers receive priority scheduling.
+                priority: 20
+          - id: glm-5.2
+            name: GLM-5.2
+            contextWindow: 1000000
+            maxTokens: 64000
+            creditMultiplier: 0.79
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1029,11 +1029,11 @@
                     - start: 7:50
                       end: 23:00
                 priority: 50
-            id: glm-5.2
-            name: GLM-5.2
+          - id: space-bunny
+            name: Space-Bunny
             contextWindow: 1000000
-            maxTokens: 64000
-          - creditMultiplier: 0.08
+            maxTokens: 128000
+            creditMultiplier: 0.08
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1060,11 +1060,11 @@
                   validFrom: 1790870400000
                   validUntil: 1791388800000
                 priority: 100
-            id: space-bunny
-            name: Space-Bunny
+          - id: minimax-m3.1-flash
+            name: MiniMax-M3.1-Flash
             contextWindow: 1000000
             maxTokens: 128000
-          - creditMultiplier: 0.08
+            creditMultiplier: 0.08
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1075,11 +1075,11 @@
                 - max
               defaultEffort: max
               canDisableThinking: false
-            id: minimax-m3.1-flash
-            name: MiniMax-M3.1-Flash
+          - id: kimi-k3.1-pro
+            name: Kimi-K3.1-Pro
             contextWindow: 1000000
-            maxTokens: 128000
-          - creditMultiplier: 0.97
+            maxTokens: 32000
+            creditMultiplier: 0.97
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1103,11 +1103,11 @@
                   textZh: 资源紧张，订阅会员享受优先调度。
                   textEn: Resources are constrained, subscribers receive priority scheduling.
                 priority: 20
-            id: kimi-k3.1-pro
-            name: Kimi-K3.1-Pro
+          - id: kimi-k3-1
+            name: Kimi-K3
             contextWindow: 1000000
             maxTokens: 32000
-          - creditMultiplier: 1.62
+            creditMultiplier: 1.62
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1116,11 +1116,11 @@
                 - max
               defaultEffort: high
               canDisableThinking: true
-            id: kimi-k3-1
-            name: Kimi-K3
+          - id: kimi-k2.8-preview
+            name: Kimi-K2.8-Preview
             contextWindow: 1000000
-            maxTokens: 32000
-          - creditMultiplier: 0.77
+            maxTokens: 64000
+            creditMultiplier: 0.77
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1144,11 +1144,11 @@
                   textZh: 资源紧张，订阅会员享受优先调度。
                   textEn: Resources are constrained, subscribers receive priority scheduling.
                 priority: 20
-            id: kimi-k2.8-preview
-            name: Kimi-K2.8-Preview
+          - id: deepseek-v4-pro
+            name: DeepSeek-V4-Pro
             contextWindow: 1000000
-            maxTokens: 64000
-          - creditMultiplier: 0.51
+            maxTokens: 128000
+            creditMultiplier: 0.51
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1176,11 +1176,11 @@
                     - start: 0:00
                       end: 23:59
                 priority: 50
-            id: deepseek-v4-pro
-            name: DeepSeek-V4-Pro
+          - id: step-5-preview
+            name: Step-5-Preview
             contextWindow: 1000000
-            maxTokens: 128000
-          - creditMultiplier: 0.33
+            maxTokens: 64000
+            creditMultiplier: 0.33
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1189,11 +1189,11 @@
                 - high
               defaultEffort: high
               canDisableThinking: false
-            id: step-5-preview
-            name: Step-5-Preview
+          - id: mimo-v2.6-pro
+            name: Xiaomi MiMo-V2.6-Pro
             contextWindow: 1000000
-            maxTokens: 64000
-          - creditMultiplier: 0.13
+            maxTokens: 128000
+            creditMultiplier: 0.13
             supportsImages: true
             reasoning:
               supportedEfforts:
@@ -1204,21 +1204,13 @@
                 - max
               defaultEffort: high
               canDisableThinking: true
-            id: mimo-v2.6-pro
-            name: Xiaomi MiMo-V2.6-Pro
-            contextWindow: 1000000
-            maxTokens: 128000
         enabledModelIds:
           - hy4std
           - deepseek-v4.1-flash
-          - glm-5.3
           - glm-5.3-flash
-          - kimi-k3.1-pro
-          - kimi-k3-1
-          - mimo-v2.6-pro
           - hy4flash-free
           - hy4flash
-          - deepseek-v4-pro
+          - glm-5.4
         imageModelIds:
           - hy4std
           - deepseek-v4.1-flash
@@ -1227,6 +1219,12 @@
           - minimax-m3.1-flash
           - kimi-k3-1
           - deepseek-v4-pro
+          - hy4flash-free
+          - hy4flash
+          - glm-5.3
+          - kimi-k3.1-pro
+          - mimo-v2.6-pro
+          - glm-5.4
         preferredImageModel: ""
         cnBase: ""
         imageToolEnabled: false
@@ -1242,6 +1240,9 @@
           - glm-5.3
           - hy4std
           - hy4free
+          - hy4flash-free
+          - hy4flash
+          - glm-5.4
         imageSelectionExplicit: true
         contextBudgets:
           deepseek-v4-pro: 200000
@@ -1254,17 +1255,18 @@
           hy4flash: 200000
           hy4flash-free: 200000
           hy4std: 200000
+          glm-5.4: 200000
         defaultThinkingEfforts: {}
         pool:
           enabled: false
           targetModelId: hy4flash-free
-          memberAccountIds:
-            - <ACCOUNT_ID_2>
-          orderAccountIds: []
           probeInputTokens: 0
+          memberAccountIds:
+            - 05011a47e67d8f5b3433318f
           autoCheckin: false
           growthRedeem: false
           growthActivity: false
+          orderAccountIds: []
     keepPromptLast: true
 - id: subagent
   name: "@deepseek-ai/dsh-subagent"
@@ -1328,7 +1330,7 @@
         background: "#171719"
         foreground: "#f3f3f3"
         contrast: 30
-# ★2026-10-10 会话"批量消失"修复（经实测复核，结论见本机工作目录 .workbuddy/memory/2026-10-10.md）
+# ★2026-10-10 会话"批量消失"修复（经实测复核，结论见 D:/dsh/.workbuddy/memory/2026-10-10.md）
 #
 # 【真凶】@linxin666/dsh-session-archive（由 dsh-web-all 的 cordis.patch.yml 用 `- insert` 默认启用，
 #   id=web-ui-session-archive）。它的 buildInventory 把sessionsRoot 下**所有项目目录**的会话
@@ -1376,7 +1378,7 @@
 #    danger-full-access 相关的 sandbox/approval 事件，pp.current() 折叠出 'workspace-write'，
 #    verify 永久 fail ⇒ 弹窗永远出现。
 #
-# 完整诊断与证据见本机工作目录 .workbuddy/memory/2026-10-10.md「第六、七轮」。
+# 完整诊断与证据见 D:/dsh/.workbuddy/memory/2026-10-10.md「第六、七轮」。
 # 若 pnpm install 重新下载 @a9i5k4/dsh-auto-memory@3.2.14 后覆盖了 lib/index.js，
 # 必须重新打这两个补丁，否则症状（"建立记忆中枢"弹窗永远出现）会复发。
 # ###################################################################
