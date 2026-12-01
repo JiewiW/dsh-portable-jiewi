@@ -93,8 +93,8 @@ importers:
         specifier: 7.0.0
         version: 7.0.0(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(zod@4.6.6)
       dsh-session-window:
-        specifier: github:JiewiW/dsh-session-window
-        version: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/cdf8f1a65c06e7b7197cf9a136c391a521982507
+        specifier: github:JiewiW/dsh-session-window#v0.2.1
+        version: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1
       dsh-side-coder:
         specifier: github:JiewiW/dsh-side-coder#v0.1.1
         version: https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e
@@ -1160,9 +1160,9 @@ packages:
       '@deepseek-ai/dsh-compaction-basic':
         optional: true
 
-  dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/cdf8f1a65c06e7b7197cf9a136c391a521982507:
-    resolution: {gitHosted: true, integrity: sha512-2Glj6ZXyGDw09gMGoxTX0hUMaPA/lfoWkoU/WJLhx32e6ODyAOUPEmdN6GzKZJqs06EYp2AhKJS+AaQjVx2+9w==, tarball: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/cdf8f1a65c06e7b7197cf9a136c391a521982507}
-    version: 0.1.0
+  dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1:
+    resolution: {gitHosted: true, integrity: sha512-snXJrTn5isuhPx3FZGD9YDWv1tUzghDYHqkvgmT+npxoRH1wbiE4fstxh/kzmpNa+xwAB1hBpEQr9SzVkm2tsw==, tarball: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1}
+    version: 0.2.1
     engines: {dsh: '>=0.2.2-rc.5 <0.3.0'}
 
   dsh-side-coder@https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e:
@@ -2543,7 +2543,7 @@ snapshots:
     optionalDependencies:
       '@node-rs/jieba': 2.0.3
 
-  dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/cdf8f1a65c06e7b7197cf9a136c391a521982507: {}
+  dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1: {}
 
   dsh-side-coder@https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e: {}
 

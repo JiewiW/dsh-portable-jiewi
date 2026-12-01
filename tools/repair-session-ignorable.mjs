@@ -5,15 +5,19 @@
 // 用法：node repair-session-ignorable.mjs [--dry-run] [--sessions-root <path>] [文件...]
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { zstdDecompressSync, zstdCompressSync } from "node:zlib";
+import { createRequire } from "node:module";
 import path from "node:path";
 import os from "node:os";
+import { fileURLToPath } from "node:url";
 
 const MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
 
 // ── 1) 解析当前内核的事件白名单 ──────────────────────────────────────────────
-const SESSION_PKG_HASH_DIR =
-  "D:\\dsh\\node_modules\\.pnpm\\@deepseek-ai+dsh-session@0._c9dee8deba3bd498ce58eb9c566c157f\\" +
-  "node_modules\\@deepseek-ai\\dsh-session";
+// 2026-12-01：旧版硬编码了某个具体 pnpm hash，内核升级后 hash 变化 → 路径不存在
+// → 退回 63 项兜底名单，可能把新增官方事件误标为 ignorable。改为动态发现：
+// 先从脚本所在 DSH 根 resolve dsh-session 真实位置，再补扫顶层与全部 .pnpm 副本。
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DS_ROOT = path.resolve(HERE, "..");
 
 const FALLBACK_TYPES = new Set([
   "agent-preset/selected","agent/inbox/spliced","approval/asked","approval/decided","approval/policy",
@@ -29,11 +33,45 @@ const FALLBACK_TYPES = new Set([
   "turn/end","turn/start","user/message","web/deepseek-search-llm-request","workspace/changes",
 ]);
 
+// 动态收集 dsh-session 的候选目录：运行时 resolve 命中的实体 + 顶层副本 + 全部 .pnpm 副本。
+// 任一处能解析出白名单即用；优先 runtime，保证和运行的是同一份。
+function discoverSessionDirs() {
+  const dirs = [];
+  const seen = new Set();
+  const push = (dir) => {
+    if (!dir || seen.has(dir)) return;
+    seen.add(dir);
+    dirs.push(dir);
+  };
+
+  // 1) 运行时实际命中的 dsh-session（跟随符号链接后的真实目录）
+  try {
+    const requireFromRoot = createRequire(path.join(DS_ROOT, "package.json"));
+    const entry = requireFromRoot.resolve("@deepseek-ai/dsh-session/package.json");
+    push(path.dirname(entry));
+  } catch { /* 未安装则跳过，继续扫副本 */ }
+
+  // 2) 顶层实体副本（复制/解包更新的产物）
+  push(path.join(DS_ROOT, "node_modules", "@deepseek-ai", "dsh-session"));
+
+  // 3) .pnpm 下全部 hash 副本
+  const pnpmDir = path.join(DS_ROOT, "node_modules", ".pnpm");
+  if (statSync(pnpmDir, { throwIfNoEntry: false })?.isDirectory()) {
+    for (const entry of readdirSync(pnpmDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith("@deepseek-ai+dsh-session@")) continue;
+      push(path.join(pnpmDir, entry.name, "node_modules", "@deepseek-ai", "dsh-session"));
+    }
+  }
+  return dirs;
+}
+
 function loadKnownTypes() {
-  const sources = [
-    SESSION_PKG_HASH_DIR + "\\lib\\types\\known-event-types.js",
-    SESSION_PKG_HASH_DIR + "\\lib\\index.js",
-  ];
+  const dirs = discoverSessionDirs();
+  const sources = [];
+  for (const dir of dirs) {
+    sources.push(path.join(dir, "lib", "types", "known-event-types.js"));
+    sources.push(path.join(dir, "lib", "index.js"));
+  }
   for (const f of sources) {
     let text;
     try { text = readFileSync(f, "utf8"); } catch { continue; }
@@ -43,6 +81,10 @@ function loadKnownTypes() {
     const set = new Set();
     for (const m of block.matchAll(/'([^']+)'\s*,/g)) set.add(m[1]);
     if (set.size > 0) {
+      if (set.size < FALLBACK_TYPES.size) {
+        console.log(`[whitelist] 警告 ${f}: 仅 ${set.size} 项（兜底 ${FALLBACK_TYPES.size} 项），可能解析不全，已采用并集`);
+        for (const t of FALLBACK_TYPES) set.add(t);
+      }
       console.log(`[whitelist] ${f}: ${set.size} known event types`);
       return set;
     }
