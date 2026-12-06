@@ -1,8 +1,20 @@
 {
   "name": "dsh-compaction-settings",
   "version": "1.0.0",
-  "private": true,
-  "description": "设置页暴露 @deepseek-ai/dsh-compaction-basic 的可调旋钮（thresholdRatio/headroomTokens/retainRatio 等），读写 compaction-basic 的 volatile Config namespace。由 DSH-fix-compaction-settings.ps1 维护。",
+  "private": false,
+  "description": "设置页暴露 @deepseek-ai/dsh-compaction-basic 的可调旋钮（thresholdRatio/headroomTokens/retainRatio 等），读写 compaction-basic 的 volatile Config namespace。",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JiewiW/dsh-compaction-settings.git"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "compaction",
+    "settings"
+  ],
+  "license": "MIT",
   "main": "lib/host.js",
   "exports": {
     ".": "./lib/host.js",

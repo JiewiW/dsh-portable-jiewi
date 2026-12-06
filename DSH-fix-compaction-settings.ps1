@@ -1,4 +1,4 @@
-﻿<#
+<#
     DSH-fix-compaction-settings.ps1
 
     用途：把 @deepseek-ai/dsh-compaction-basic 的可调旋钮暴露到 DSH 设置页。
@@ -11,9 +11,12 @@
          modelPolicy 隔离为独立非 volatile 常量，constructor 把 this.config 改成
          getter：解包自身 volatile 引用后，用 globalThis.__DSH_COMPACTION_SETTINGS__
          覆盖（该对象由 dsh-compaction-settings 插件 host 半边写入）。
-      2) 维护工作目录下的 dsh-compaction-settings 插件（设置页卡片），确保 profile 的
-         package.json 里 dependencies + dsh.profile.bundles 都登记 link:<DshRoot>/dsh-compaction-settings，
-         并在 profile node_modules 建立指向工作目录的 junction。
+      2) 维护 profile 的 dsh-compaction-settings 插件登记（设置页卡片）：确保
+         package.json 里 dependencies + dsh.profile.bundles 都已登记。
+         ★2026-12-07 起依赖改用 github 源（JiewiW/dsh-compaction-settings#v1.0.0），
+         不再写 link:<DshRoot>/... 本机绝对路径 —— 那会让 profile 绑定到单机路径，
+         Steam Deck 等其它机器无法安装。历史遗留的 link: 会被自动改写为 github spec。
+         插件目录由 pnpm install 从 github 拉取，脚本不再创建 junction。
       3) 插件声明自有 volatile Config（namespace = dsh-compaction-settings），设置页
          绑定这个 ns 读写；host 半边把值同步到 globalThis 桥接对象供压缩引擎读取。
          原因：compaction-basic 在 web profile 顶层被 disabled、实例运行在 cordis:group
@@ -52,6 +55,9 @@ $ProfileModules = Join-Path $ProfileRoot 'node_modules'
 $ProfilePkg = Join-Path $ProfileRoot 'package.json'
 $ProfileNodeLink = Join-Path $ProfileModules $PluginName
 $LinkTarget = "link:$($PluginSource.Replace('\', '/'))"
+# 2026-12-07：profile 依赖改用 github 源，不再写本机绝对路径 link:（Steam Deck 等其它机器可直接安装）。
+# 插件源码仍保留在 $PluginSource，作为 patch-index.cjs 的本地事实源与开发副本。
+$GitSpec = 'github:JiewiW/dsh-compaction-settings#v1.0.0'
 $NodeExe = if ($env:DSH_NODE_EXECUTABLE -and (Test-Path -LiteralPath $env:DSH_NODE_EXECUTABLE)) { $env:DSH_NODE_EXECUTABLE } else { 'node' }
 
 function Say {
@@ -132,17 +138,21 @@ if (-not $srcNow.Contains($Marker)) {
     Say '  [补丁] dsh-compaction-basic schema volatile + config getter 已应用' 'Green'
 }
 
-# ---- 2) profile package.json 登记 link 插件 ----
+# ---- 2) profile package.json 登记插件（github 依赖，不再是 link:） ----
 if (Test-Path -LiteralPath $ProfilePkg) {
     $orig = Read-Text -Path $ProfilePkg
     $pkg = $orig | ConvertFrom-Json
     $depChanged = $false
 
+    # 2026-12-07：依赖改为 github 源（插件已发布到 JiewiW/dsh-compaction-settings#v1.0.0）。
+    # 原先强制写 link:<DshRoot>/... 会让 profile 绑定本机绝对路径，Steam Deck 等其它机器无法安装。
+    # 现在只做「登记」：缺则补上 github spec，已有则不动（允许人工 pin 到别的 ref）。
     if (-not $pkg.dependencies.PSObject.Properties[$PluginName]) {
-        $pkg.dependencies | Add-Member -NotePropertyName $PluginName -NotePropertyValue $LinkTarget
+        $pkg.dependencies | Add-Member -NotePropertyName $PluginName -NotePropertyValue $GitSpec
         $depChanged = $true
-    } elseif ($pkg.dependencies.$PluginName -ne $LinkTarget) {
-        $pkg.dependencies.$PluginName = $LinkTarget
+    } elseif ($pkg.dependencies.$PluginName -like 'link:*') {
+        # 迁移：把历史遗留的 link: 绝对路径依赖改写成 github spec
+        $pkg.dependencies.$PluginName = $GitSpec
         $depChanged = $true
     }
     $bundles = @($pkg.dsh.profile.bundles)
@@ -152,16 +162,18 @@ if (Test-Path -LiteralPath $ProfilePkg) {
     }
     if ($depChanged) {
         Write-Text -Path $ProfilePkg -Text (($pkg | ConvertTo-Json -Depth 20) + "`n")
-        Say "  [登记] profile package.json 已登记 $PluginName（dependencies + bundles）" 'Green'
+        Say "  [登记] profile package.json 已登记 $PluginName（$GitSpec + bundles）" 'Green'
     }
 }
 
-# ---- 3) profile node_modules junction ----
-if ((Test-Path -LiteralPath $PluginSource) -and -not (Test-Path -LiteralPath $ProfileNodeLink)) {
-    $parent = Split-Path -Parent $ProfileNodeLink
-    if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-    New-Item -ItemType Junction -Path $ProfileNodeLink -Target $PluginSource -Force | Out-Null
-    Say "  [链接] junction $PluginName -> $PluginSource 已创建" 'Green'
+# ---- 3) profile node_modules 中的插件目录（由 pnpm 安装，脚本不再建 junction） ----
+# 2026-12-07：改为 github 依赖后，node_modules/<name> 由 pnpm install 创建。
+# 若仍是历史 junction（指向仓库内 dsh-compaction-settings 目录），说明尚未重装，提示而不擅自删除。
+if (Test-Path -LiteralPath $ProfileNodeLink) {
+    $item = Get-Item -LiteralPath $ProfileNodeLink -Force
+    if ($item.LinkType -eq 'Junction') {
+        Say "  [提示] $ProfileNodeLink 仍是 junction -> $($item.Target)；请执行 profile 目录的 pnpm install 让它变成正式安装包" 'Yellow'
+    }
 }
 
 # ---- 核验产物 ----
@@ -169,7 +181,7 @@ $finalSrc = Read-Text -Path $IndexFile
 if (-not $finalSrc.Contains($Marker)) { throw '核验失败：index.js 中未找到补丁 marker' }
 $finalPkg = (Read-Text -Path $ProfilePkg | ConvertFrom-Json)
 if ($finalPkg.dsh.profile.bundles -notcontains $PluginName) { throw '核验失败：profile bundles 未登记插件' }
-if (-not (Test-Path -LiteralPath (Join-Path $ProfileNodeLink 'lib\client.js'))) { throw '核验失败：junction 不可达 client.js' }
-Say '  [核验] schema marker / profile 登记 / junction 全部就绪' 'Cyan'
+if (-not (Test-Path -LiteralPath (Join-Path $ProfileNodeLink 'lib\client.js'))) { throw '核验失败：插件目录不可达 lib/client.js（可能需要先 pnpm install）' }
+Say '  [核验] schema marker / profile 登记 / 插件目录全部就绪' 'Cyan'
 
 return [pscustomobject]@{ Found = $true; SchemaPatched = $true; ProfileRegistered = $true; NodeLinkOk = $true }

@@ -17,6 +17,7 @@
     "@earendil-works/pi-ai": "1.6.1",
     "@linxin666/dsh-web-all": "0.4.21",
     "billion-context": "github:JiewiW/billion-context#v0.2.29",
+    "dsh-compaction-settings": "github:JiewiW/dsh-compaction-settings#v1.0.0",
     "dsh-connect-trae": "4.19.3",
     "dsh-connect-workbuddy": "5.33.0",
     "dsh-cot-anchor": "0.4.7",
@@ -35,7 +36,7 @@
     "dsh-skill-manager": "0.1.3",
     "dsh-skill-quality-gate": "github:JiewiW/dsh-skill-quality-gate",
     "dsh-step-governor": "0.3.1",
-    "dsh-subtodo-trace": "github:JiewiW/dsh-subtodo-trace#c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d",
+    "dsh-subtodo-trace": "github:JiewiW/dsh-subtodo-trace#v0.4.0",
     "dsh-token-badges": "github:JiewiW/dsh-token-badges"
   },
   "dsh": {
@@ -65,7 +66,8 @@
         "@a9i5k4/dsh-auto-memory",
         "dsh-session-id",
         "dsh-session-window",
-        "dsh-subtodo-trace"
+        "dsh-subtodo-trace",
+        "dsh-compaction-settings"
       ],
       "patchReload": "live"
     }
