@@ -96,15 +96,23 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 | 路径 | 作用 |
 |---|---|
 | `package.json` / `pnpm-lock.yaml` | DSH 引擎依赖与版本锁定 |
-| `DSH.ps1` | 启动器（从脚本所在目录推导根路径，与存放位置无关） |
-| `DSH-fix-*.ps1` / `DSH-restore-*.ps1` | 启动自检补丁链（内核补丁、编码、插件 junction、session-kit route-guard 等） |
-| `patch-claim-split-tail-style.ps1` | composer 领衔占位拆分尾节点样式修复（防 Lexical error #14 死循环）；0.2.2 已重写 composer，本机自检链已 retire 该项，脚本保留供旧安装使用 |
-| `patch-auto-memory-wait-discipline.ps1` | 把"等待纪律"注入 dsh-auto-memory 每轮铭文位；幂等，**不参与自检链**，插件升级后需手动重跑 |
-| `tools/patch-*.mjs`、`tools/patches/`、`tools/patch-kernel-kind-guards.ps1` | 补丁事实源与期望 SHA256；后者被自检链直接调用 |
-| `profile/` | web profile 的清单、patch 与锁文件（部署到 `~/.dsh/profiles/web`） |
+| `bootstrap.sh` | **Linux 引导脚本**（本分支实际使用） |
+| `preflight.sh` | **Linux 启动前自检**（本分支实际使用，六项检查） |
+| `tools/patch-*.mjs` | **跨平台补丁工具**（Node 实现，Linux 直接可跑）；`tools/patches/` 存期望 SHA256 |
+| `profile/` | profile 的清单、patch 与锁文件（部署到 `~/.dsh/profiles/web`，可用 `--profile` 改名） |
 | `profile/pnpm-workspace.yaml` | profile 的 pnpm 工作区设置：`nodeLinker: hoisted`、`autoInstallPeers: false`、原生构建白名单、**github 依赖的 `allowBuilds` 仓库形式授权**、以及 `minimumReleaseAgeExclude` 发布年龄豁免。**必须随配方一起部署**，否则 git 依赖的构建脚本会被 pnpm 拦下（`ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`） |
-| `skills/` | 29 个自研/整理技能目录（部署到 `~/.dsh/skills`；均已参数化脱敏） |
+| `skills/` | 自研/整理技能目录（部署到 `~/.dsh/skills`；均已参数化脱敏） |
 | `docs/` | 差异报告与迁移/故障记录 |
+| `DSH.ps1` / `DSH-fix-*.ps1` / `DSH-restore-*.ps1` / `bootstrap.ps1` / `patch-*.ps1` / `tools/patch-kernel-kind-guards.ps1` | **Windows 专用，Linux 分支上不参与任何流程**（`bootstrap.sh` 与 `preflight.sh` 对它们零引用）。保留只是为了 `linux` 与 `main` 仍能互相 cherry-pick；Linux 上直接忽略即可。对应能力见下方「Windows 脚本在 Linux 上的替代」。 |
+
+**Windows 脚本在 Linux 上的替代**（本分支实际生效的等价物）：
+
+| Windows 侧 | Linux 侧 |
+|---|---|
+| `bootstrap.ps1` | `bootstrap.sh` |
+| `DSH.ps1` 的 `$checks` 数组 + 14 个 `DSH-fix-*.ps1` | `preflight.sh`（六项：环境 / memory 补丁 / 内核补丁 / governor banner / .kind 守卫 / 锁残留） |
+| `tools/patch-kernel-kind-guards.ps1` | `tools/patch-kernel-kind-guards.mjs`（Node 跨平台版，同样三处守卫） |
+
 
 ## 安全说明
 
