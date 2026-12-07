@@ -1,0 +1,14 @@
+# 本仓库在 Windows 上编辑，历史文件全部是 CRLF。
+# 若不固定，git 会在 add 时把 CRLF 规范化为 LF，导致「只改一行却整个文件变红」
+# 的假 diff（2026-12-07 在 linux 分支的 profile/package.json 上真实发生过）。
+* text=auto eol=crlf
+
+# 但 shell 脚本必须保持 LF —— CRLF 的 shebang 在 Linux 上会导致
+# "bad interpreter: /usr/bin/env bash^M" 而无法执行。
+*.sh text eol=lf
+*.bash text eol=lf
+
+# 二进制/锁文件不做换行转换
+*.png binary
+*.jpg binary
+*.ico binary
