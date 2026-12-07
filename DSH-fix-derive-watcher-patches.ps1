@@ -36,15 +36,12 @@
       .\DSH-fix-derive-watcher-patches.ps1 -Status            # 只读体检，不写盘
       .\DSH-fix-derive-watcher-patches.ps1 -Restore           # 从 .dsh-orig 还原
       .\DSH-fix-derive-watcher-patches.ps1 -Silent            # 供启动器调用，不打印
-      .\DSH-fix-derive-watcher-patches.ps1 -GitBashPath 'C:/Program Files/Git/bin/bash.exe'
-                                                             # 指定真实 Git Bash 位置（换机用）
 
     可移植性：
-      · 补丁 2（terminal-shell-gitbash-path）的**替换目标值**由 -GitBashPath 决定，
-        默认 'C:/Program Files/Git/bin/bash.exe'（正斜杠，与 profile cordis.patch.yml 里的写法一致，
-        否则体检的 Signature 匹配不上，会误判成 PENDING）。
-      · 补丁 2 的**查找锚点**必须保持字面量 'C:/Program Files/Git/bin/bash.exe'——
-        它要匹配的正是「上游/旧配置里那个错误的路径」，不是本机路径，不可参数化。
+      · 2026-12-07：补丁 2（terminal-shell-gitbash-path）已退役删除，本脚本现在只
+        维护补丁 1（governor-banner-stdout），不再有任何路径参数。侧栏终端的 shell
+        路径改由 profile 的 cordis.patch.yml 直接承载：Windows 写 Git Bash 路径，
+        linux 分支写 /bin/bash。
 
     返回对象（供 DSH.ps1 的 $checks 消费）：
       FixedItems  string[]  本次新打补丁的目标文件
@@ -56,7 +53,6 @@
 [CmdletBinding()]
 param(
     [string]$ProfileRoot = (Join-Path $env:USERPROFILE '.dsh\profiles\web'),
-    [string]$GitBashPath = 'C:/Program Files/Git/bin/bash.exe',
     [switch]$Silent,
     [switch]$Restore,
     [switch]$Status
@@ -83,20 +79,15 @@ $Patches = @(
                 Replace = 'try { console.log(`[${PLUGIN_ID}] ${JSON.stringify(payload)}`); } catch { /* ignore */ } // DSH-PATCH:governor-banner-stdout'
             }
         )
-    },
-    @{
-        Name    = 'terminal-shell-gitbash-path'
-        Marker  = 'DSH-PATCH:terminal-shell-gitbash-path'
-        File    = 'cordis.patch.yml'
-        Signature = "path: $GitBashPath"
-        Summary = '侧栏终端 shell 路径改为真实存在的 Git Bash'
-        Edits   = @(
-            @{
-                Find    = "      path: C:/Program Files/Git/bin/bash.exe"
-                Replace = "      path: $GitBashPath # DSH-PATCH:terminal-shell-gitbash-path"
-            }
-        )
     }
+    # RETIRED 2026-12-07: the 'terminal-shell-gitbash-path' patch was removed.
+    # It rewrote cordis.patch.yml's terminal-controller shell path from
+    # 'C:/Program Files/Git/bin/bash.exe' to the -GitBashPath value. The profile
+    # already carries the real path (state reported UPSTREAM-FIXED for months:
+    # no marker, but the file already contains the target value), so the patch
+    # only ever reported its own redundancy. The shell path is now a plain
+    # configuration value owned by the profile: Windows keeps the Git Bash path,
+    # and the linux branch sets it to /bin/bash. Nothing here needs re-applying.
 )
 
 # ── 工具：读写一律经临时文件 + Move-Item，避免改动 pnpm store 原件 ──────────────

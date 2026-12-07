@@ -1,4 +1,4 @@
-﻿#
+#
 #    DSH one-click launcher (local machine build)
 #
 #    Purpose: Start the dsh web service in the foreground (default http://127.0.0.1:3080).
@@ -330,11 +330,10 @@ if ($PortConflict -ne 'None') {
 # ----------------------------- 4) Startup preflight (missing scripts = skip, no aborts) ---
 if (-not $NoSelfCheck) {
     $checks = @(
-        # Idempotent. dsh-liangshen lever: a committed preset switch must update
-        # the visible mode even when the session projection lags. Re-patches lib
-        # and bundled src from a golden copy if pnpm reinstall wiped the fix.
-        # Optional: only active when <DshRoot>\backup\liangshen-lever-golden exists.
-        # @{ File = 'DSH-fix-liangshen-lever-state.ps1'; Label = 'liangshen lever reflects committed preset switch' },
+        # RETIRED 2026-12-07: DSH-fix-liangshen-lever-state.ps1 removed entirely.
+        # The dsh-liangshen plugin is no longer installed (absent from profile
+        # dependencies, dsh.profile.bundles and node_modules), so the script had
+        # no target and only ever reported a skip. File deleted from the repo.
         # Prerequisite: profile node_modules is the install tree for every plugin.
         # After migration or disk changes, pnpm hard links can break, resolving
         # to the old machine's paths; symptom is 20+ bundles all "skipping /
@@ -361,17 +360,14 @@ if (-not $NoSelfCheck) {
         # in the profile. Without this, compaction thresholds are hardcoded defaults and
         # the model can hit native forced compaction before the soft prompt is honored.
         @{ File = 'DSH-fix-compaction-settings.ps1'; Label = 'compaction knobs exposed in Settings (volatile schema + settings plugin)' },
-        # Idempotent. session-kit 7.0.0's route-guard requires
-        # peer.principal.kind === 'owner', but principal only exists in DSH
-        # 0.2.2+ (0.2.2-rc.5 Peer ctor takes options.principal). Our host is
-        # 0.2.0-rc.2 whose OperatorPeer has only id/ctx/scope, so principal is
-        # always undefined -> every plugin route returns 403: memory dialog
-        # shows "记忆服务失败: forbidden", task dialog shows "[object Object]"
-        # (client does new Error(data.error) on an object), and the sidebar
-        # visibility toggle silently does nothing. Patch keeps the strict
-        # owner check when principal exists and defers to admit() when it is
-        # absent (old admit() already did Host/Origin + credential fencing).
-        @{ File = 'DSH-fix-session-kit-route-guard.ps1'; Label = 'session-kit route-guard owner check compatible with host lacking peer.principal' },
+        # RETIRED 2026-12-07: DSH-fix-session-kit-route-guard.ps1 removed entirely.
+        # It existed because the running host was believed to be 0.2.0-rc.2, whose
+        # OperatorPeer lacked `principal`, making peer.principal?.kind always
+        # undefined -> every plugin route 403. The host actually in use is
+        # 0.2.2-rc.5, and dsh-client-connection/lib/index.js:670 already takes
+        # options.principal while :714 pins browserPeer to { kind: "owner" } --
+        # the 403 scenario cannot occur, so the patch has neither anchor nor
+        # purpose. File deleted from the repo.
         # Long-session window capping moved OUT of the kernel: it is now the
         # dsh-session-window plugin (https://github.com/JiewiW/dsh-session-window),
         # installed via `dsh plugin --profile web add github:JiewiW/dsh-session-window`.
@@ -530,30 +526,10 @@ if (-not $NoSelfCheck) {
         }
     }
 
-    # session-kit route-guard check: the owner check must stay compatible with
-    # this host (0.2.0-rc.2 has no peer.principal). When the patch is missing,
-    # EVERY session-kit route returns 403 and the only user-visible symptoms are
-    # "记忆服务失败: forbidden", "任务档案加载失败：[object Object]" and a dead
-    # sidebar visibility toggle -- none of which point back to a dropped patch.
-    # Read-only here; failure does not block startup.
-    $guardCheck = Join-Path $DshRoot 'DSH-fix-session-kit-route-guard.ps1'
-    if (Test-Path -LiteralPath $guardCheck) {
-        try {
-            $guardState = & $guardCheck -Status
-            if ($guardState.PluginInstalled) {
-                if ($guardState.GuardPatched) {
-                    Write-Host ("  session-kit {0} route-guard owner check OK (host connection {1})" -f `
-                        $guardState.SessionKitVersion, $guardState.HostConnectionVer) -ForegroundColor Green
-                } else {
-                    Write-Host ("  [!!] session-kit {0} route-guard NOT patched; all plugin routes will 403 (memory 'forbidden', task '[object Object]', sidebar toggle dead)" -f `
-                        $guardState.SessionKitVersion) -ForegroundColor Red
-                    Write-Host '       Patch did not stick; likely failed to re-apply after an upgrade. Check anchor hits in the [fail] lines above.' -ForegroundColor Yellow
-                }
-            }
-        } catch {
-            Write-Host ("  [skip] session-kit route-guard check: {0}" -f $_.Exception.Message) -ForegroundColor DarkYellow
-        }
-    }
+    # RETIRED 2026-12-07: the session-kit route-guard check was removed together
+    # with DSH-fix-session-kit-route-guard.ps1. Its premise (host 0.2.0-rc.2, no
+    # peer.principal -> blanket 403) no longer holds on 0.2.2-rc.5, where
+    # browserPeer is constructed with principal { kind: "owner" }.
 
     # Long-session window is no longer a kernel patch; it is the
     # dsh-session-window plugin (github:JiewiW/dsh-session-window). Report
