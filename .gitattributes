@@ -1,14 +1,17 @@
-# 本仓库在 Windows 上编辑，历史文件全部是 CRLF。
-# 若不固定，git 会在 add 时把 CRLF 规范化为 LF，导致「只改一行却整个文件变红」
-# 的假 diff（2026-12-07 在 linux 分支的 profile/package.json 上真实发生过）。
-* text=auto eol=crlf
+# 本仓库在 Windows 上编辑，历史文件（main 分支）全部以 CRLF 原样存储。
+#
+# 教训（2026-12-07）：曾设 `* text=auto eol=crlf`，结果 git 把仓库内的 CRLF
+# 规范化成 LF，导致 linux 分支上「只删 1 个依赖却显示 148 行变更」的假 diff。
+# 正确做法是**不做任何自动转换**，让 CRLF 按原样进出仓库，与历史保持一致。
+* -text
 
-# 但 shell 脚本必须保持 LF —— CRLF 的 shebang 在 Linux 上会导致
-# "bad interpreter: /usr/bin/env bash^M" 而无法执行。
+# 例外：shell 脚本必须 LF。CRLF 的 shebang 在 Linux 上会报
+#   bad interpreter: /usr/bin/env bash^M
+# 使 bootstrap.sh / preflight.sh 无法执行。
 *.sh text eol=lf
 *.bash text eol=lf
 
-# 二进制/锁文件不做换行转换
+# 二进制文件显式声明
 *.png binary
 *.jpg binary
 *.ico binary
