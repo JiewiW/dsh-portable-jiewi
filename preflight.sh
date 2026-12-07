@@ -150,7 +150,9 @@ fi
 # ------------------------------------------------------------ 5) 内核 .kind 守卫 ---
 say ''
 say '[5] 内核 .kind 安全守卫'
-KIND_TOOL="$DSH_ROOT/tools/patch-kernel-kind-guards.mjs"
+# 工具始终从本仓库取（preflight.sh 与 tools/ 同属 dsh-portable），
+# 不依赖 DSH_ROOT —— DSH_ROOT 指向的是内核安装位置，未必带 tools/。
+KIND_TOOL="$REPO_ROOT/tools/patch-kernel-kind-guards.mjs"
 KERNEL_DIR="$(find_in_pnpm '@deepseek-ai+dsh-agent-loop' || true)"
 if [ ! -f "$KIND_TOOL" ]; then
   skip '.kind 守卫（工具缺失 patch-kernel-kind-guards.mjs）'
