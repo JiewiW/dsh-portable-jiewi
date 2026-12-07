@@ -22,7 +22,7 @@
 // Exit: 0 成功/已应用/已回滚；1 未应用或版本不符（check 未应用时）；2 锚点漂移/写后校验失败；3 未找到内核；64 用法错误。
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -70,7 +70,13 @@ function resolveTarget(explicit) {
         for (const e of readdirSync(d, { withFileTypes: true })) {
           if (!e.isDirectory()) continue;
           const full = join(d, e.name);
-          if (e.name.startsWith('@deepseek-ai+dsh-agent-loop@')) {
+          // pnpm 目录名有两种形态，必须都匹配：
+          //   @deepseek-ai+dsh-agent-loop@0.2.2-rc.5_<hash>   （常规：包名@版本_hash）
+          //   @deepseek-ai+dsh-agent-loop_<hash>              （peer 依赖复杂时省略版本段）
+          // 2026-12-07 实测：本机是第二种，旧代码只认 '...loop@' 前缀，导致自动定位
+          // 失败、只能靠 --target 手动指定。
+          if (e.name.startsWith('@deepseek-ai+dsh-agent-loop@')
+              || e.name.startsWith('@deepseek-ai+dsh-agent-loop_')) {
             const cand = join(full, 'node_modules', '@deepseek-ai', 'dsh-agent-loop', 'lib', 'index.js');
             if (existsSync(cand)) { found = cand; return; }
           }
