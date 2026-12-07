@@ -10,28 +10,43 @@
 #     5. 跑一次 preflight.sh 重打内核补丁
 #
 #   用法：
-#     ./bootstrap.sh                 # 完整部署
-#     ./bootstrap.sh --skip-skills   # 不复制 skills
-#     ./bootstrap.sh --dry-run       # 只打印将要做什么
+#     ./bootstrap.sh                      # 完整部署
+#     ./bootstrap.sh --skip-skills        # 不复制 skills
+#     ./bootstrap.sh --dry-run            # 只打印将要做什么
+#     ./bootstrap.sh --profile web-align  # 部署到独立 profile（不影响已有 web）
 # =============================================================================
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROFILE_SOURCE="$REPO_ROOT/profile"
-PROFILE_TARGET="${HOME}/.dsh/profiles/web"
+PROFILE_NAME="web"
 SKILLS_SOURCE="$REPO_ROOT/skills"
 SKILLS_TARGET="${HOME}/.dsh/skills"
 
 SKIP_SKILLS=0
 DRY_RUN=0
-for arg in "$@"; do
+# 先解析参数（PROFILE_TARGET 依赖 PROFILE_NAME，所以在循环后再拼）
+i=0
+argv=("$@")
+while [ $i -lt ${#argv[@]} ]; do
+  arg="${argv[$i]}"
   case "$arg" in
     --skip-skills) SKIP_SKILLS=1 ;;
     --dry-run)     DRY_RUN=1 ;;
+    --profile)
+      i=$((i + 1))
+      if [ $i -ge ${#argv[@]} ]; then echo "--profile 需要一个名字" >&2; exit 2; fi
+      PROFILE_NAME="${argv[$i]}"
+      ;;
+    --profile=*)   PROFILE_NAME="${arg#--profile=}" ;;
     -h|--help)     sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "未知参数: $arg" >&2; exit 2 ;;
   esac
+  i=$((i + 1))
 done
+
+if [ -z "$PROFILE_NAME" ]; then echo "--profile 名字不能为空" >&2; exit 2; fi
+PROFILE_TARGET="${HOME}/.dsh/profiles/${PROFILE_NAME}"
 
 step() { printf '\n\033[36m[bootstrap] %s\033[0m\n' "$1"; }
 ok()   { printf '  \033[32m%s\033[0m\n' "$1"; }

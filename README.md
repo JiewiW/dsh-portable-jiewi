@@ -33,11 +33,28 @@ cd ~/dsh-portable
 
 `bootstrap.sh` 做四件事：安装引擎依赖 → 部署 `profile/` 配方到 `~/.dsh/profiles/web` → 在 profile 目录 `pnpm install` → 跑一次 `preflight.sh`。
 
+可选参数：
+
+| 参数 | 作用 |
+|---|---|
+| `--profile <名字>` | 部署到 `~/.dsh/profiles/<名字>` 而不是 `web`。**同一台机器想同时保留已有 web profile 时用它**，例如先 `--profile web-test` 验证再正式部署。 |
+| `--skip-skills` | 不复制 `skills/`（保留目标机已有技能）。 |
+| `--dry-run` | 只打印将要做什么，不落盘。 |
+| `-h` / `--help` | 打印用法。 |
+
 启动：
 
 ```bash
 cd ~/dsh-portable && ./node_modules/.bin/dsh web
 ```
+
+若用 `--profile` 部署到了非默认 profile，启动时带上同名参数：
+
+```bash
+cd ~/dsh-portable && ./node_modules/.bin/dsh --profile web-test
+```
+
+（`web` 是 profile 里的默认 app，`dsh --profile <名字>` 会自动启动它；只有要换 app 时才在末尾追加 app 名。）
 
 **SteamOS 注意事项**：
 
