@@ -3,8 +3,49 @@
 本机定制 DSH 的可复现配方。**私有仓库**——只提交配置、补丁源和引导脚本，不提交任何依赖包体、会话数据或凭据。
 
 > **分支说明（2026-11-27 起）**：`main` 承载当前 `0.2.2-rc.5` 配方；`0.2.0-rc2` 分支冻结保存旧 rc2 配方，仅供旧机器回退。两个分支不兼容，切换前请确认目标机器的 DSH 引擎版本。
+>
+> **`linux` 分支（2026-12-07 新增）**：面向 Linux / SteamOS（Steam Deck）的配方。与 `main` 共享主体，差异见下文「Linux 分支」一节。**不要**把 `linux` 分支的 `profile/` 用在 Windows 上，反之亦然。
 
 clone `main` 后在另一台 Windows 机器上跑一条命令，即可重建与当前主环境一致的 DSH（Windows + PowerShell + Node.js v24.x + pnpm + Git）。前置工具需自行安装，另有 3 处账号 ID 占位符需回填（见第 4 步）。
+
+## Linux 分支（`linux`）
+
+面向 Linux / SteamOS，尤其是 Steam Deck。与 `main` 的**全部差异**：
+
+| 项目 | `main`（Windows） | `linux` |
+|---|---|---|
+| 引导脚本 | `bootstrap.ps1` | `bootstrap.sh` |
+| 启动前自检 | `DSH.ps1` 的 `$checks` + 14 个 `DSH-fix-*.ps1` | `preflight.sh` |
+| `dsh-gitbash-shell` | 需要（给 Windows 补 Unix 语法 bash 工具） | **已移除**（Linux 原生 bash，插件在非 win32 上本就 inert） |
+| `@linxin666/dsh-win-bash` | 需要 | 仍会被装上（`dsh-web-all` 的硬依赖，无 `os` 字段，约 15 MB），但不会加载 |
+| 侧栏终端 shell 路径 | `C:/Program Files/Git/bin/bash.exe` | `/bin/bash` |
+| 平台专属修复脚本 | 5 个（BOM / 硬链接 / junction ×2 / GBK） | 不需要，未移植 |
+
+**为什么删 `dsh-gitbash-shell`**：它存在的理由是「模型多在 Linux 下训练，Windows 上用 PowerShell 常出语法错误和幻觉，所以要给 DSH 一个 Unix 语法的 bash 工具」。Linux 上 `/bin/bash` 就是原生的，这个理由消失。核实过：它在非 win32 主机上所有注册点都被 `process.platform === 'win32'` 包着，`cordis.patch.yml` 注释也写明 *On non-Windows hosts the row mounts inert*；且它 `ctx.provide('gitBash', ...)` 这个服务**没有任何外部消费者**，删除不会让别的插件缺依赖。
+
+**快速开始（Linux / SteamOS）**：
+
+```bash
+git clone -b linux https://github.com/JiewiW/dsh-portable.git ~/dsh-portable
+cd ~/dsh-portable
+./bootstrap.sh
+```
+
+`bootstrap.sh` 做四件事：安装引擎依赖 → 部署 `profile/` 配方到 `~/.dsh/profiles/web` → 在 profile 目录 `pnpm install` → 跑一次 `preflight.sh`。
+
+启动：
+
+```bash
+cd ~/dsh-portable && ./node_modules/.bin/dsh web
+```
+
+**SteamOS 注意事项**：
+
+- 根文件系统是只读的 A/B 镜像，`pacman -S` 装的东西重启后会丢失。请用 `steamos-readonly disable` 临时解锁，或把 node/pnpm 装在用户目录（推荐后者）。
+- 需要 Node **24.22.3+** 或 **26.13.1+**（DSH 引擎要求）。发行版自带的 node 通常偏旧，建议用 nvm 或官方 tarball 装到 `~/.local`。
+- `bash-sandbox` 依赖 bubblewrap + unprivileged user namespaces。SteamOS 内核若限制该特性，沙箱会退化为非隔离模式（功能不受影响，只是少一层隔离）。
+- 首次 `pnpm install` 会提示 `ERR_PNPM_IGNORED_BUILDS`（`node-pty`、`koffi` 等需跑 postinstall）。这是 pnpm v12 的供应链策略提示，**不是安装失败**；需要原生模块生效时执行 `pnpm approve-builds`。
+
 
 ## 快速开始
 

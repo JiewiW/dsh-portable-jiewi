@@ -1435,7 +1435,8 @@
   name: "@deepseek-ai/dsh-api-terminal-controller"
   config:
     shell:
-      path: C:/Program Files/Git/bin/bash.exe
-      name: Git Bash
+      # linux 分支：原生 bash，不需要 Git for Windows
+      path: /bin/bash
+      name: Bash
       args:
         - -i
