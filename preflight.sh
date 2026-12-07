@@ -150,20 +150,29 @@ fi
 # ------------------------------------------------------------ 5) 内核 .kind 守卫 ---
 say ''
 say '[5] 内核 .kind 安全守卫'
+KIND_TOOL="$DSH_ROOT/tools/patch-kernel-kind-guards.mjs"
 KERNEL_DIR="$(find_in_pnpm '@deepseek-ai+dsh-agent-loop' || true)"
-if [ -n "$KERNEL_DIR" ] && [ -f "$KERNEL_DIR/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js" ]; then
-  KIND_JS="$KERNEL_DIR/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js"
-  if grep -qF 'DSH-PATCH:kind-guard' "$KIND_JS" 2>/dev/null; then
-    ok '.kind 守卫已在位'
-  elif [ "$STATUS_ONLY" -eq 1 ]; then
-    warn '.kind 守卫缺失（--status 未写盘）'
-  else
-    # 具体锚点由 Windows 侧的 patch-kernel-kind-guards.ps1 维护；
-    # Linux 上若该工具尚未移植，先如实报告而不是假装成功。
-    warn '.kind 守卫未打：需先移植 tools/patch-kernel-kind-guards 到本分支'
-  fi
-else
+if [ ! -f "$KIND_TOOL" ]; then
+  skip '.kind 守卫（工具缺失 patch-kernel-kind-guards.mjs）'
+elif [ -z "$KERNEL_DIR" ] || [ ! -f "$KERNEL_DIR/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js" ]; then
   skip 'dsh-agent-loop 未找到'
+else
+  KIND_JS="$KERNEL_DIR/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js"
+  if [ "$STATUS_ONLY" -eq 1 ]; then
+    if node "$KIND_TOOL" check --target "$KIND_JS" >/dev/null 2>&1; then
+      ok '.kind 守卫已在位'
+    else
+      warn '.kind 守卫缺失（--status 未写盘）'
+    fi
+  elif node "$KIND_TOOL" check --target "$KIND_JS" >/dev/null 2>&1; then
+    ok '.kind 守卫已在位'
+  else
+    if node "$KIND_TOOL" apply --target "$KIND_JS" --yes >/dev/null 2>&1; then
+      ok '.kind 守卫已打（Bug A 空值守卫 / Bug B preStep 决策守卫 / Bug C catch 落盘）'
+    else
+      warn '.kind 守卫打补丁失败：锚点漂移或语法校验未过（详见 node tools/patch-kernel-kind-guards.mjs apply）'
+    fi
+  fi
 fi
 
 # ---------------------------------------------------------------- 6) 锁残留 ---
