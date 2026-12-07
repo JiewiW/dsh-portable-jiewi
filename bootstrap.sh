@@ -112,8 +112,13 @@ fi
 
 # ------------------------------------------------------- 4) profile 插件安装 ---
 step '安装 profile 插件（版本由 pnpm-lock.yaml 锁定）'
-cd "$PROFILE_TARGET"
-run pnpm install
+if [ "$DRY_RUN" -eq 1 ]; then
+  # dry-run 下 PROFILE_TARGET 并未真的创建，不能 cd 进去，否则 set -e 直接退出
+  printf '  [dry-run] (cd %s && pnpm install)\n' "$PROFILE_TARGET"
+else
+  cd "$PROFILE_TARGET"
+  run pnpm install
+fi
 ok 'profile 插件安装完成'
 
 # ------------------------------------------------------------- 5) preflight ---
@@ -127,4 +132,4 @@ if [ -x "$REPO_ROOT/preflight.sh" ]; then
 fi
 
 printf '\n\033[32m[bootstrap] 完成。启动方式：\033[0m\n'
-printf '  cd %s && ./node_modules/.bin/dsh web\n' "$REPO_ROOT"
+printf '  cd %s && ./node_modules/.bin/dsh --profile %s\n' "$REPO_ROOT" "$PROFILE_NAME"
