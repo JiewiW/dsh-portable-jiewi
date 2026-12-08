@@ -15,7 +15,7 @@
       启动日志表现为「N entries did not activate」。这跟修复脚本没关系，是会话根被污染。
 
     这次的元凶：
-      D:\dsh\multi-decompress2.cjs 这类解压脚本把 zstd 解压成明文后，
+      <DSH_ROOT>\multi-decompress2.cjs 这类解压脚本把 zstd 解压成明文后，
       直接写在活动会话目录里（out = input.replace(/\.zstd$/, '')），
       于是 ~/.dsh/sessions/<project>/<session>/session.v4.jsonl 与
       session.v4.jsonl.zstd 并存。后端只认 zstd，看到明文那份就整根报错。

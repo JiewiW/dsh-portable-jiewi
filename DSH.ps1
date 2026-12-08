@@ -1,4 +1,4 @@
-﻿#
+#
 #    DSH one-click launcher (local machine build)
 #
 #    Purpose: Start the dsh web service in the foreground (default http://127.0.0.1:3080).
@@ -413,7 +413,7 @@ if (-not $NoSelfCheck) {
         # Bug B: preStep() decision.kind has no guard; agent/pre-step waterfall
         # exceptions leave decision=undefined and it blows up.
         # Telemetry: turn() catch block logs full stack/turn/step/target/signal
-        # to D:\dsh\logs\kind-warning-*.log when TypeError message contains
+        # to <DSH_ROOT>\logs\kind-warning-*.log when TypeError message contains
         # "reading 'kind'", so similar failures can be inspected after the fact
         # without staring at live stdout.
         @{ File = 'tools/patch-kernel-kind-guards.ps1'; Label = 'kernel .kind safety guards (abortedCancelCause + preStep decision + TypeError disk log)' },
@@ -453,7 +453,7 @@ if (-not $NoSelfCheck) {
         }
         try {
             # 仅对声明了 -DshRoot 的脚本传参：PS 5.1 下 param 默认值拿不到 $PSScriptRoot，
-            # 这些脚本需要显式根目录才不会把补丁打到 'D:\dsh'（缺陷报告 #4.1/#8）。
+            # 这些脚本需要显式根目录才不会把补丁打到默认路径（缺陷报告 #4.1/#8）。
             # 其余脚本不接受该参数，盲传会报「未知参数」，故按参数元数据判断。
             $acceptsRoot = $false
             try { $acceptsRoot = (Get-Command $scriptPath -ErrorAction Stop).Parameters.ContainsKey('DshRoot') } catch { }

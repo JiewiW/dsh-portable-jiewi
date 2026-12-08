@@ -22,10 +22,18 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HASH_LOG = join(HERE, 'patches', 'agent-loop-p4.SHA256.json')
 const REPO_ROOT = dirname(HERE)
+// 搜索根一律动态推导，不写死任何本机盘符/目录：
+//   1) 仓库自身 node_modules（bootstrap 在仓库根安装引擎依赖）
+//   2) profile 的 node_modules（插件安装树）
+//   3) 可选：DSH_EXTRA_KERNEL_ROOTS 环境变量（分号/逗号分隔），供特殊布局补充
 const SEARCH_ROOTS = [
   join(REPO_ROOT, 'node_modules', '.pnpm'),
-  'D:\\dsh\\node_modules\\.pnpm',
   join(os.homedir(), '.dsh', 'profiles', 'web', 'node_modules', '.pnpm'),
+  ...(process.env.DSH_EXTRA_KERNEL_ROOTS || '')
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((p) => (p.endsWith('.pnpm') ? p : join(p, 'node_modules', '.pnpm'))),
 ]
 const VERSION = '0.2.2-rc.5'
 

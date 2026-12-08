@@ -18,7 +18,7 @@
       修法: 加 typeof 检查，吞掉坏值转 reject（不 throw，让模型知道 blocked）
 
     观测日志（长期留用）
-      turn() catch 块里落结构化 JSON 到 D:\dsh\logs\kind-warning-*.log
+      turn() catch 块里落结构化 JSON 到 <DSH_ROOT>\logs\kind-warning-*.log（<DSH_ROOT> 运行时推导）
       - 触发条件: catch 到 TypeError 且 message 含 "reading 'kind'"
       - 内容: error.message / stack top / signal 状态 / turn/step/target
       - 目的: 用户下次撞到同类错误时日志永久留存，事后不用盯着 stdout 等

@@ -11,7 +11,7 @@
       纯净版下旧脚本的锚点检查命中 0 次，会拒写——事实源缺口就在这里。
 
       经查（2026-10-19）：
-        · 产生「旧 API 软切内核」的移植脚本在 D:\dsh 已不存在（全局 grep 不到
+        · 产生「旧 API 软切内核」的移植脚本在 <DSH_ROOT> 已不存在（全局 grep 不到
           BUDGET_*/decideSoftCutBudget/shouldShortCircuitSoftCut 的定义）。
         · apply-softcut-port.mjs 用的是另一套新 API 设计（decideSoftCut/
           SOFT_CUT_LIMITS，键 confirmedPseudo，无 total），沙箱实测也从纯净备份
@@ -27,7 +27,7 @@
       文件整体改写成 golden 字节。未知哈希一律不碰、报失败（防误写新版）。
 
       golden 副本生成方式（一次性，已固化）：
-        Copy-Item <运行态 index.js> D:\dsh\softcut-port\golden-kernel-infinite.js
+        Copy-Item <运行态 index.js> <DSH_ROOT>\softcut-port\golden-kernel-infinite.js
 
     与 DSH-fix-softcut-unlimited.ps1 的分工：
       该脚本做 p5 层的增量重打（基底已是旧 API 时更精准、保留 p4 块）；
@@ -57,7 +57,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 
-# golden 副本路径：与脚本同目录，脚本在 D:\dsh。
+# golden 副本路径：与脚本同目录，脚本在 <DSH_ROOT>。
 $GoldenPath = Join-Path $DshRoot 'softcut-port\golden-kernel-infinite.js'
 $GOLDEN_SHA = 'a8d031b468e66379944794b8b016c7e7ece0df1dd776591771d9521136351324'
 

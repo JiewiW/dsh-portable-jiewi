@@ -11,13 +11,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 
 const MARKER = 'dsh-provider-prefix:v1';
 const PKG = path.join('@deepseek-ai', 'dsh-client-ui-model-selection', 'lib', 'client.js');
+// 搜索根一律动态推导：仓库自身（本文件在 <repo>/tools/）+ 本机 profile。
+// 需要补充其它布局时用 DSH_EXTRA_KERNEL_ROOTS（分号/逗号分隔）。
+const REPO_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const ROOTS = [
-  'D:/dsh/node_modules/.pnpm',
+  path.join(REPO_ROOT, 'node_modules', '.pnpm'),
   path.join(os.homedir(), '.dsh', 'profiles', 'web', 'node_modules'),
   path.join(os.homedir(), '.dsh', 'profiles', 'web', 'node_modules', '.pnpm'),
+  ...(process.env.DSH_EXTRA_KERNEL_ROOTS || '')
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean),
 ];
 
 /** 在 .pnpm 哈希目录里找包；返回所有命中的绝对路径。 */

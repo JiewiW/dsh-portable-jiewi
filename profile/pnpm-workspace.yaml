@@ -33,6 +33,7 @@ allowBuilds:
   'dsh-sidebar-qa@git+https://github.com/ChenRuoT/dsh-sidebar-qa.git': true
   'billion-context@git+https://github.com/JiewiW/billion-context.git': true
   'dsh-injection-tune@git+https://github.com/JiewiW/dsh-injection-tune.git': true
+  'dsh-compaction-settings@git+https://github.com/JiewiW/dsh-compaction-settings.git': true
   'dsh-doc-review@git+https://github.com/JiewiW/dsh-doc-review.git': true
   'dsh-naonao@git+https://github.com/JiewiW/dsh-naonao.git': true
   'dsh-qoder-connect@git+https://github.com/masknull/dsh-qoder-connect.git': true

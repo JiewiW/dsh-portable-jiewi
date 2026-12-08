@@ -76,10 +76,58 @@ foreach ($name in @('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.n
 }
 Write-Host '  profile 配置已同步（node_modules 与会话数据保持原样）。' -ForegroundColor Green
 
+# Git Bash 路径自动回填：cordis.patch.yml 里保留 <GIT_BASH_PATH> 占位符，
+# 这里按本机实际安装位置探测并替换，避免把盘符写死导致新机侧栏终端失效。
+# 探测顺序：git 可执行文件反推 → 常见安装位置 → PATH 上的 bash。
+function Resolve-GitBashPath {
+    # 1) 由 git 的安装位置反推：<GitRoot>\cmd\git.exe 或 <GitRoot>\mingw64\bin\git.exe
+    $gitCmd = Get-Command git -ErrorAction SilentlyContinue
+    if ($gitCmd) {
+        $gitExe = $gitCmd.Source
+        $gitRoot = $null
+        if ($gitExe -match '^(.*?)\\cmd\\git\.exe$') { $gitRoot = $Matches[1] }
+        elseif ($gitExe -match '^(.*?)\\mingw64\\bin\\git\.exe$') { $gitRoot = $Matches[1] }
+        elseif ($gitExe -match '^(.*?)\\bin\\git\.exe$') { $gitRoot = $Matches[1] }
+        if ($gitRoot) {
+            $candidate = Join-Path $gitRoot 'bin\bash.exe'
+            if (Test-Path -LiteralPath $candidate) { return $candidate }
+        }
+    }
+    # 2) 常见安装位置
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA)) {
+        if ([string]::IsNullOrWhiteSpace($base)) { continue }
+        $candidate = Join-Path $base 'Git\bin\bash.exe'
+        if (Test-Path -LiteralPath $candidate) { return $candidate }
+    }
+    # 3) PATH 上的 bash
+    $bashCmd = Get-Command bash -ErrorAction SilentlyContinue
+    if ($bashCmd) { return $bashCmd.Source }
+    return $null
+}
+
+$patchFile = Join-Path $ProfileTarget 'cordis.patch.yml'
+if (Test-Path -LiteralPath $patchFile) {
+    $patchText = Get-Content -LiteralPath $patchFile -Raw -Encoding UTF8
+    if ($patchText.Contains('<GIT_BASH_PATH>')) {
+        $gitBash = Resolve-GitBashPath
+        if ($gitBash) {
+            # 统一成正斜杠，YAML 里无需转义
+            $gitBashYaml = $gitBash -replace '\\', '/'
+            $patchText = $patchText.Replace('<GIT_BASH_PATH>', $gitBashYaml)
+            Set-Content -LiteralPath $patchFile -Value $patchText -Encoding UTF8 -NoNewline
+            Write-Host "  Git Bash 路径已回填：$gitBashYaml" -ForegroundColor Green
+        } else {
+            Write-Host ''
+            Write-Host '  [!!] 未探测到 Git Bash，cordis.patch.yml 仍保留 <GIT_BASH_PATH> 占位符。' -ForegroundColor Yellow
+            Write-Host '       侧栏终端将不可用；安装 Git for Windows 后重跑 bootstrap 即可自动回填。' -ForegroundColor Yellow
+            Write-Host ''
+        }
+    }
+}
+
 # 账号占位符校验（缺陷报告 #13）：cordis.patch.yml 里的 <ACCOUNT_ID_CN>/<ACCOUNT_ID_2>
 # 是脱敏占位符，需在本机回填为真实账号才能命中私聊/群聊路由。bootstrap 不自动猜值，
 # 只在未回填时醒目提示，避免"配置看着对、实际路由全不生效"的静默失效。
-$patchFile = Join-Path $ProfileTarget 'cordis.patch.yml'
 if (Test-Path -LiteralPath $patchFile) {
     $patchText = Get-Content -LiteralPath $patchFile -Raw -Encoding UTF8
     $placeholders = @()

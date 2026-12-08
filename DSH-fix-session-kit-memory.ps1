@@ -163,7 +163,7 @@ $insertAfterStoreCtor = @'
      if (memoryStore !== undefined) 跳过 installTaskFeature（表现为任务档案 404）。
      开关：启动器 DSH.ps1 默认设 DSH_SESSION_KIT_MEMORY_TOOLS=0；设为其它值可临时开回。
      保留：MemoryStore 与三条 HTTP 路由，任务档案共用同一 SQLite，记忆面板仍可只读查看。
-     本补丁由 D:\dsh\DSH-fix-session-kit-memory.ps1 生成，升级覆盖后重跑即可恢复。 */
+     本补丁由 <DSH_ROOT>\DSH-fix-session-kit-memory.ps1 生成，升级覆盖后重跑即可恢复。 */
   const memoryToolsEnabled = process.env.DSH_SESSION_KIT_MEMORY_TOOLS !== '0';
 '@
 $insertAfterStoreCtor = $insertAfterStoreCtor -replace "`r`n", "`n"

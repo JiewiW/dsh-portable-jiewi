@@ -38,7 +38,7 @@
     每轮一行进展记录，末行以 DONE / STALLED / TIMEOUT / NO_TARGET 之一开头。
 
 .EXAMPLE
-    pwsh -File D:\dsh\tools\poll-wait.ps1 -ExpectPath 'C:\path\artifact.bin' -ProcessId 1234
+    pwsh -File <DSH_ROOT>\tools\poll-wait.ps1 -ExpectPath 'C:\path\artifact.bin' -ProcessId 1234
 #>
 [CmdletBinding()]
 param(

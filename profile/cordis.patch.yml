@@ -1330,12 +1330,12 @@
         background: "#171719"
         foreground: "#f3f3f3"
         contrast: 30
-# ★2026-10-10 会话"批量消失"修复（经实测复核，结论见 D:/dsh/.workbuddy/memory/2026-10-10.md）
+# ★2026-10-10 会话"批量消失"修复（经实测复核，结论见 <DSH_ROOT>/.workbuddy/memory/2026-10-10.md）
 #
 # 【真凶】@linxin666/dsh-session-archive（由 dsh-web-all 的 cordis.patch.yml 用 `- insert` 默认启用，
 #   id=web-ui-session-archive）。它的 buildInventory 把sessionsRoot 下**所有项目目录**的会话
 #   拼进同一个 rows，且 autoArchiveCandidates 判据里**没有工作区归属过滤**⇒
-#   任何一次批量归档都会波及全部工作区（D:\dsh 29 个会话被藏 28 个）。
+#   任何一次批量归档都会波及全部工作区（<DSH_ROOT> 29 个会话被藏 28 个）。
 #   dsh-session-kit 的归档面板默认 archiveVisible=true，且过滤器首项是「全部工作目录」，
 #   极易一次误选全量 ⇒ 这是本次事故最可能的触发方式。
 #   证据：两个归档账本（dsh-session-archive/archive-ledger.json、auto-memory-archive-ledger.json）
@@ -1378,7 +1378,7 @@
 #    danger-full-access 相关的 sandbox/approval 事件，pp.current() 折叠出 'workspace-write'，
 #    verify 永久 fail ⇒ 弹窗永远出现。
 #
-# 完整诊断与证据见 D:/dsh/.workbuddy/memory/2026-10-10.md「第六、七轮」。
+# 完整诊断与证据见 <DSH_ROOT>/.workbuddy/memory/2026-10-10.md「第六、七轮」。
 # 若 pnpm install 重新下载 @a9i5k4/dsh-auto-memory@3.2.14 后覆盖了 lib/index.js，
 # 必须重新打这两个补丁，否则症状（"建立记忆中枢"弹窗永远出现）会复发。
 # ###################################################################
@@ -1435,7 +1435,9 @@
   name: "@deepseek-ai/dsh-api-terminal-controller"
   config:
     shell:
-      path: C:/Program Files/Git/bin/bash.exe
+      # 占位符：bootstrap.ps1 部署本文件后按本机实际安装位置回填 Git Bash 路径。
+      # 不要在这里写死盘符 —— Git 装在非默认位置时侧栏终端会直接失效。
+      path: <GIT_BASH_PATH>
       name: Git Bash
       args:
         - -i

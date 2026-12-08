@@ -8,11 +8,12 @@ Purpose
     so it survives a DSH restart, and the restart itself becomes an observable event.
 
 Usage
-    pwsh -NoProfile -File 'D:\dsh\tools\bili-ref-watch.ps1' -SessionId 'session-xxxxxxxx-....'
+    pwsh -NoProfile -File '<DSH_ROOT>\tools\bili-ref-watch.ps1' -SessionId 'session-xxxxxxxx-....'
     optional: -MaxSeconds 7200   -PollSeconds 5
 
 Output
-    D:\dsh\logs\bili-ref-experiment\watch-<sessionid>-<stamp>.log
+    <DSH_ROOT>\logs\bili-ref-experiment\watch-<sessionid>-<stamp>.log
+    （<DSH_ROOT> 由脚本所在位置推导，见下方 $DshRoot）
     Every line is prefixed with a local timestamp. Special markers:
         WATCH START / WATCH PATTERN / WATCH END
         HEARTBEAT logBytes=... biliPid=... idleRounds=...
@@ -34,7 +35,9 @@ $OutputEncoding = [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ProgressPreference = 'SilentlyContinue'
 
 $logPath = Join-Path $env:USERPROFILE '.local\state\billion-context\bili.log'
-$outDir  = 'D:\dsh\logs\bili-ref-experiment'
+# 输出目录由脚本所在位置推导：<repo>/tools/ → <repo>/logs/，与仓库放在哪个盘无关
+$DshRoot = Split-Path -Parent $PSScriptRoot
+$outDir  = Join-Path $DshRoot 'logs\bili-ref-experiment'
 $utf8    = New-Object System.Text.UTF8Encoding($false)
 
 if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
