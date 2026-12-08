@@ -66,7 +66,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot 'node_modules\.bin\dsh.cmd
 
 # ------------------------------------------------------- 2) 部署 profile ---
 Write-Step "部署 profile 到 $ProfileTarget"
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ProfileTarget) | Out-Null
+New-Item -ItemType Directory -Force -Path $ProfileTarget | Out-Null
 # 只覆盖配方文件，不动 node_modules / 会话 / 用户数据
 foreach ($name in @('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', 'cordis.patch.yml', 'cordis.yml')) {
     $src = Join-Path $ProfileSource $name

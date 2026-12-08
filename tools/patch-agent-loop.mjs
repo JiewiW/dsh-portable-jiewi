@@ -21,7 +21,9 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HASH_LOG = join(HERE, 'patches', 'agent-loop-p4.SHA256.json')
+const REPO_ROOT = dirname(HERE)
 const SEARCH_ROOTS = [
+  join(REPO_ROOT, 'node_modules', '.pnpm'),
   'D:\\dsh\\node_modules\\.pnpm',
   join(os.homedir(), '.dsh', 'profiles', 'web', 'node_modules', '.pnpm'),
 ]
