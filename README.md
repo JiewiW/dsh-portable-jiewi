@@ -30,12 +30,12 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 - **长会话窗口已从内核补丁改为插件**：早期靠 `DSH-fix-chat-history-window.ps1` 就地改内核常量，但每次 pnpm 升级都会覆盖、锚点失配后静默失效，长会话又变慢。现改用 `dsh-session-window` 插件（`github:JiewiW/dsh-session-window`）在运行时包裹会话事件源，升级不会破坏。**不要再用内核补丁实现同一功能**——两个裁剪器会互相打架。该脚本已从仓库移除。
 - 与官方版的完整差异见 [docs/diff-report.md](docs/diff-report.md)。
 - 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `billion-context` 是无法从公共 npm 获取的自定义 fork，指向 `JiewiW/billion-context` 的固定 commit。
-- **必须能访问公网**：引擎与大部分插件走 `registry.npmmirror.com`，另有 **11 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
+- **必须能访问公网**：引擎与大部分插件走 npm 官方源（`registry.npmjs.org`），另有 **11 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
   - 国内网络若 `github.com` 不可达，`pnpm install` 会在 git 依赖处失败。先配代理再跑 bootstrap，例如 `$env:HTTPS_PROXY='http://127.0.0.1:10808'`、`$env:HTTP_PROXY='http://127.0.0.1:10808'`。
   - 判断方法：`curl.exe -sI https://github.com` 有响应再继续。
   - 只想先跑起来时，可临时删掉 `profile/package.json` 里这 11 个 `github:` 依赖再装（会失去对应插件能力，但引擎与其余插件可正常起）。
 
-- `tools/` 下大多是一次性维护/诊断脚本，内含本机绝对路径（如 `D:\dsh\logs`），**不参与 bootstrap，也无需在新机器上手动运行**；但 `tools/patch-kernel-kind-guards.ps1` 是例外——它被 `DSH.ps1` 的自检链引用，clone 时必须带上整个 `tools/` 目录。
+- `tools/` 只保留**仍在使用**的脚本：被 `DSH.ps1` 自检链调用的补丁器、补丁事实源（`patches/`）、以及 `selfcheck-recipe.mjs`。这些脚本内部一律用 `$PSScriptRoot` / `import.meta.url` / `os.homedir()` 动态推导路径，**不含任何本机盘符字面量**，仓库放在哪个盘都能直接跑。一次性诊断/探针脚本已于 2026-12-09 清理出库（历史版本可从 git 记录取回）。
 
 ## 目录结构
 
@@ -132,8 +132,8 @@ powershell -ExecutionPolicy Bypass -File D:\dsh\DSH.ps1
 
 - **提示 node 不是 v24**：回去装 24 版，或告诉我你的 Node 装在哪，用 `-NodeHome '你的Node路径'` 指过去。注意这只是警告，不会自动帮你装。
 - **提示缺少 pnpm**：回去装 pnpm；装了还认不出，就把 PowerShell 关了重开再试。
-- **下载卡住或报网络错**：多半是没走代理。配一下 git 代理再重试：`git config --global https.proxy http://127.0.0.1:端口`（端口换成你本机代理的端口）。pnpm 走的是 npmmirror 镜像，`github:` 依赖走 codeload.github.com，这两处也要能通。
-- **报 `ERR_PNPM_FETCH_404`（某个包在 npmmirror 上 404）**：镜像同步比 npm 官方源慢，刚发布的版本（如 `dsh-plugin-dev-kb@1.8.6`）会缺 tarball 与元数据。改用官方源重装即可，锁文件里 registry 包只记 integrity、不记 URL，两个源通用：
+- **下载卡住或报网络错**：多半是没走代理。配一下 git 代理再重试：`git config --global https.proxy http://127.0.0.1:端口`（端口换成你本机代理的端口）。pnpm 走的是 npm 官方源（`registry.npmjs.org`），`github:` 依赖走 codeload.github.com，这两处也要能通。
+- **报 `ERR_PNPM_FETCH_404`（某个包在镜像上 404）**：本配方已统一走 npm 官方源（`profile/.npmrc` 固定 `registry=https://registry.npmjs.org/`），一般不会遇到。若你自行改回过镜像源，镜像同步慢会缺刚发布版本的 tarball 与元数据；改回官方源重装即可，锁文件里 registry 包只记 integrity、不记 URL，两个源通用：
   ```powershell
   cd $env:USERPROFILE\.dsh\profiles\web
   pnpm install --no-frozen-lockfile --registry=https://registry.npmjs.org

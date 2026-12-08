@@ -179,3 +179,66 @@ const SEARCH_ROOTS = [
 - 隔离目录全新部署：`bootstrap.ps1` 全流程退出码 0。
 - 隔离目录新路径启动：自检链无失败项，端口监听正常，关键插件版本与锁文件一致。
 - `node tools/selfcheck-recipe.mjs --root <repo>`：通过。
+
+---
+
+# 第二轮排查与修复（2026-12-09）
+
+第一轮四项修复经复核**均已真实落地并验证有效**（根 `allowBuilds` 实测可放行 `koffi` 构建；`bootstrap.ps1:69` 已建 `$ProfileTarget`；`profile/.npmrc` 已切官方源；`patch-agent-loop.mjs` 已优先仓库根）。本轮在真实迁移复现中又发现五类问题，已全部修复。
+
+## 新增缺陷与修复
+
+### 缺陷 5（严重）`82c2025` 静默删除 `dsh-gitbash-shell`
+
+该提交信息只写「升级插件依赖到最新版本」，实际把 `dsh-gitbash-shell` 从 `dependencies` 与 `dsh.profile.bundles` **两处同时删除**。该插件是 Windows 上 bash 工具的唯一提供者（私有 Git Bash 执行器 + MSYS 盘根路径方言），删除后新机装完**没有 bash 工具且不报错**。
+
+> 说明：`linux` 分支删除该插件是**有意设计**（该分支 `cordis.patch.yml` 明确使用 `path: /bin/bash`，原生 bash 不需要 Git for Windows），不应恢复。`main` 分支必须保留。
+
+**修复**：`profile/package.json` 恢复 `"dsh-gitbash-shell": "^0.55.2"` 与 bundles 条目，重算锁文件。`0.55.2` 为当前 npm latest，与本机运行版本一致。
+
+### 缺陷 6（严重）Git Bash 路径写死
+
+`profile/cordis.patch.yml` 的 `terminal-controller` 硬编码 `C:/Program Files/Git/bin/bash.exe`，Git 装在非默认位置时侧栏终端直接失效。
+
+**修复**：仓库内改为占位符 `<GIT_BASH_PATH>`；`bootstrap.ps1` 新增 `Resolve-GitBashPath`，按「git 可执行文件反推 → 常见安装位置 → PATH 上的 bash」三级探测后回填（统一正斜杠）。探测失败时保留占位符并给出醒目提示，不静默。
+
+### 缺陷 7（中）`allowBuilds` git 授权漏项
+
+`profile/pnpm-workspace.yaml` 的 git 仓库授权列表覆盖 10 个 github 依赖，唯独漏 `dsh-compaction-settings`。该包当前无构建脚本，暂无实际影响；一旦上游加 `prepare` 就会触发 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`。
+
+**修复**：补 `'dsh-compaction-settings@git+https://github.com/JiewiW/dsh-compaction-settings.git': true`。
+
+### 缺陷 8（中）根 `package.json` 的 `allowScripts` 是无效键
+
+实测：即使版本完全匹配，pnpm 仍报 `ERR_PNPM_IGNORED_BUILDS` —— pnpm 不读 `package.json` 顶层 `allowScripts`，真正生效的是根 `pnpm-workspace.yaml` 的 `allowBuilds`。原配置还残留与锁文件不符的版本号（`koffi@3.2.1` vs 实际 `3.1.1`、`protobufjs@7.6.6` vs `7.6.5`）。
+
+**修复**：删除根 `package.json` 的 `allowScripts` 段；授权统一由根 `pnpm-workspace.yaml` 按包名声明（不限版本，不会漂移）。
+
+### 缺陷 9（低）硬编码路径与过时脚本残留
+
+- `tools/` 下 38 个一次性诊断/探针/已完成使命的迁移脚本已清理出库（含过时的 `skill-lint` 工具链、引用 `0.2.0-rc.2` 失效哈希的 `install-*` 脚本）。
+- 保留脚本中的硬编码一律改为动态推导：`patch-agent-loop.mjs`、`patch-model-prefix.mjs`、`patch-session-append-ignorable.mjs` 改用 `import.meta.url` + `os.homedir()`，并支持 `DSH_EXTRA_KERNEL_ROOTS` 环境变量补充；`bili-ref-watch.ps1` 改用 `$PSScriptRoot`；各 `DSH-fix-*.ps1`、`DSH.ps1`、`cordis.patch.yml` 的注释/提示文案统一为 `<DSH_ROOT>` 占位符。
+- README 中「走 npmmirror 镜像」的过期描述已改为 npm 官方源。
+
+## 本轮修复文件清单
+
+| 文件 | 变更 |
+|---|---|
+| `profile/package.json` | 恢复 `dsh-gitbash-shell` 依赖与 bundles |
+| `profile/pnpm-lock.yaml` | 重算，含 `dsh-gitbash-shell@0.55.2` |
+| `profile/cordis.patch.yml` | Git Bash 路径改占位符；清除硬编码引用 |
+| `profile/pnpm-workspace.yaml` | 补 `dsh-compaction-settings` git 授权 |
+| `package.json` | 删除无效的顶层 `allowScripts` |
+| `bootstrap.ps1` | 新增 Git Bash 动态探测与回填；补 UTF-8 BOM |
+| `tools/` | 剔除 38 个过时脚本；保留脚本去硬编码 |
+| `README.md` | 镜像源描述、tools 目录说明更新 |
+
+## 本轮验证
+
+- `pnpm install --lockfile-only` 重算锁文件：退出码 0。
+- 根 `pnpm install --frozen-lockfile --dry-run`：锁文件一致，无待变更。
+- 全部 29 个 `.ps1` 经 PS 5.1 解析器校验：**0 错误**。
+- `Resolve-GitBashPath` 实测：正确探测到 `C:\Program Files\Git\bin\bash.exe`。
+- Git Bash 回填端到端实测：临时 profile 副本上 `<GIT_BASH_PATH>` 成功替换为 `C:/Program Files/Git/bin/bash.exe`。
+- `node tools/selfcheck-recipe.mjs`：通过。
+- 全仓 `D:\dsh` / `D:/dsh` 扫描（排除 `docs/` 历史记录）：可执行文件与配置**零残留**。
