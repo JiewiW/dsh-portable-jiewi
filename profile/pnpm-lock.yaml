@@ -16,7 +16,7 @@ importers:
         version: 0.2.2-rc.5
       '@deepseek-ai/dsh-attachment':
         specifier: 0.2.2-rc.5
-        version: 0.2.2-rc.5
+        version: 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: 0.2.2-rc.5
         version: 0.2.2-rc.5
@@ -37,10 +37,10 @@ importers:
         version: 0.2.2-rc.5
       '@deepseek-ai/dsh-llm-pi-ai':
         specifier: 0.2.2-rc.5
-        version: 0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
+        version: 0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
       '@deepseek-ai/dsh-settings':
         specifier: 0.2.2-rc.5
-        version: 0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0)
+        version: 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
       '@deepseek-ai/schemastery':
         specifier: ~3.19.0
         version: 3.19.0
@@ -52,16 +52,16 @@ importers:
         version: 0.4.21
       billion-context:
         specifier: github:JiewiW/billion-context#v0.3.0
-        version: git+https://github.com/JiewiW/billion-context.git#2208380fba198d280e3c5993745392f8b713613d(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
+        version: git+https://github.com/JiewiW/billion-context.git#2208380fba198d280e3c5993745392f8b713613d(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
       dsh-compaction-settings:
         specifier: github:JiewiW/dsh-compaction-settings#v1.0.0
         version: git+https://github.com/JiewiW/dsh-compaction-settings.git#6b4d76140399044cf70c7132d4181b35ce207fed
       dsh-connect-trae:
         specifier: 4.19.11
-        version: 4.19.11(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))
+        version: 4.19.11(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))
       dsh-connect-workbuddy:
         specifier: 5.38.6
-        version: 5.38.6(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-settings@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))
+        version: 5.38.6(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-settings@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))
       dsh-cot-anchor:
         specifier: 0.4.7
         version: 0.4.7
@@ -70,7 +70,10 @@ importers:
         version: 0.5.1
       dsh-doc-review:
         specifier: github:JiewiW/dsh-doc-review#v0.3.7
-        version: https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da(@deepseek-ai/dsh-attachment@0.2.2-rc.5)
+        version: https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)
+      dsh-gitbash-shell:
+        specifier: ^0.55.2
+        version: 0.55.2(@deepseek-ai/schemastery@3.19.0)
       dsh-global-rules:
         specifier: 0.2.2
         version: 0.2.2
@@ -384,6 +387,11 @@ packages:
 
   '@deepseek-ai/schemastery@3.20.0-alpha.3':
     resolution: {integrity: sha512-Apa5biZZmQZHonNcq1FRCotLjf6tNPspgbfSl8uqJXL4jJ5oXO9HNkzbgH+7S5C0n9nM3zjOSH8UOJ/OYe4dAQ==}
+
+  '@dsh-ops/fastctx-win32-x64@0.2.1':
+    resolution: {integrity: sha512-mwdh3auRfbk4Lfgjt2NKGVvn5kHWxsIsw4rrtjv5+RQLHq5bU/ZLCAVhd9zS8/NqstjXZMRYvirq0P9FsFjykQ==}
+    cpu: [x64]
+    os: [win32]
 
   '@earendil-works/pi-ai@1.8.0':
     resolution: {integrity: sha512-piJgd8RcoF4AmGB2wHXdefCa7ERua9bgnTZTTJNaEfgiTt8Q3mAcvVWSavEk43/S9WG58lK8O36RTJty6EFUDw==}
@@ -1094,6 +1102,20 @@ packages:
     engines: {node: '>=20'}
     peerDependencies:
       '@deepseek-ai/dsh': '>=0.2.2-rc.5 <0.3.0-0'
+
+  dsh-gitbash-shell@0.55.2:
+    resolution: {integrity: sha512-iFyLFIZlfzFkMfpL2wrFeh3tXR1xIdWTfQdO9P5F7UyQS76bXl8MX/yKhSHH2vGaq8l8JephLj21SEd7yXHzPw==}
+    engines: {dsh: '>=0.2.2-rc.1', node: '>=24.9.0'}
+    peerDependencies:
+      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/dsh': '>=0.2.2-rc.1'
+      '@deepseek-ai/dsh-bash-sandbox': '>=0.0.1-rc.1'
+      '@deepseek-ai/schemastery': ^3.19.0
+    peerDependenciesMeta:
+      '@deepseek-ai/dsh':
+        optional: true
+      '@deepseek-ai/dsh-bash-sandbox':
+        optional: true
 
   dsh-global-rules@0.2.2:
     resolution: {integrity: sha512-MGicQB5o1cCJ9Gto7WTXp0WVm9dcqkmacGoPu3I1RqfTa6ivHvzZMcoxix3NNJyTXDAcju/MoLmYd5ZnzI1Ggw==}
@@ -1808,7 +1830,9 @@ snapshots:
 
   '@deepseek-ai/dsh-atomic-write@0.2.2-rc.5': {}
 
-  '@deepseek-ai/dsh-attachment@0.2.2-rc.5': {}
+  '@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)':
+    dependencies:
+      '@deepseek-ai/dsh-brand': 0.2.2-rc.5
 
   '@deepseek-ai/dsh-brand@0.2.2-rc.5': {}
 
@@ -1820,10 +1844,12 @@ snapshots:
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
 
-  '@deepseek-ai/dsh-commands@0.2.2-rc.5(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)':
+  '@deepseek-ai/dsh-commands@0.2.2-rc.5(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)':
     dependencies:
-      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5
+      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)
+      '@deepseek-ai/dsh-brand': 0.2.2-rc.5
       '@deepseek-ai/dsh-llm': 0.2.2-rc.5
+      '@deepseek-ai/dsh-typert-protocol': 0.2.2-rc.5
       '@deepseek-ai/dsh-util-crypto': 0.2.2-rc.5
       zod: 4.6.6
 
@@ -1847,13 +1873,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@deepseek-ai/dsh-jobs@0.2.2-rc.5': {}
-
-  '@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)':
+  '@deepseek-ai/dsh-jobs@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)':
     dependencies:
-      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5
+      '@deepseek-ai/dsh-brand': 0.2.2-rc.5
+
+  '@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)':
+    dependencies:
+      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)
       '@deepseek-ai/dsh-brand': 0.2.2-rc.5
       '@deepseek-ai/dsh-llm': 0.2.2-rc.5
+      '@deepseek-ai/dsh-timeout': 0.2.2-rc.5
       '@deepseek-ai/dsh-util-values': 0.2.2-rc.5
       '@deepseek-ai/schemastery': 3.19.0
       '@earendil-works/pi-ai': 1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
@@ -1882,10 +1911,11 @@ snapshots:
       '@deepseek-ai/schemastery': 3.19.0
       zod: 4.6.6
 
-  '@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0)':
+  '@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)':
     dependencies:
       '@deepseek-ai/cordis-plugin-loader': 1.1.0
       '@deepseek-ai/cosmokit': 1.9.0
+      '@deepseek-ai/dsh-brand': 0.2.2-rc.5
       '@deepseek-ai/dsh-config-editor': 0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)
       '@deepseek-ai/dsh-util-values': 0.2.2-rc.5
       '@deepseek-ai/schemastery': 3.19.0
@@ -1923,6 +1953,9 @@ snapshots:
     dependencies:
       '@deepseek-ai/cosmokit': 1.10.0-alpha.3
       '@standard-schema/spec': 1.1.0
+
+  '@dsh-ops/fastctx-win32-x64@0.2.1':
+    optional: true
 
   '@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)':
     dependencies:
@@ -2358,11 +2391,14 @@ snapshots:
 
   bignumber.js@9.3.1: {}
 
-  billion-context@git+https://github.com/JiewiW/billion-context.git#2208380fba198d280e3c5993745392f8b713613d(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0):
+  billion-context@git+https://github.com/JiewiW/billion-context.git#2208380fba198d280e3c5993745392f8b713613d(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0):
     dependencies:
+      '@deepseek-ai/dsh-brand': 0.2.2-rc.5
       '@deepseek-ai/dsh-llm': 0.2.2-rc.5
-      '@deepseek-ai/dsh-settings': 0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0)
+      '@deepseek-ai/dsh-settings': 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
+      '@deepseek-ai/dsh-timeout': 0.2.2-rc.5
       '@deepseek-ai/dsh-tools': 0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5)
+      '@deepseek-ai/dsh-typert-protocol': 0.2.2-rc.5
       '@deepseek-ai/dsh-util-crypto': 0.2.2-rc.5
       '@deepseek-ai/dsh-util-values': 0.2.2-rc.5
       '@deepseek-ai/schemastery': 3.19.0
@@ -2446,29 +2482,29 @@ snapshots:
 
   dsh-compaction-settings@git+https://github.com/JiewiW/dsh-compaction-settings.git#6b4d76140399044cf70c7132d4181b35ce207fed: {}
 
-  dsh-connect-trae@4.19.11(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)):
+  dsh-connect-trae@4.19.11(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)):
     dependencies:
       '@deepseek-ai/dsh-atomic-write': 0.2.2-rc.5
-      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5
+      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)
       '@deepseek-ai/dsh-client-ui-primitives': 0.2.2-rc.5
       '@deepseek-ai/dsh-home-paths': 0.2.2-rc.5
       '@deepseek-ai/dsh-host-webserver': 0.2.2-rc.5
       '@deepseek-ai/dsh-llm': 0.2.2-rc.5
-      '@deepseek-ai/dsh-llm-pi-ai': 0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
-      '@deepseek-ai/dsh-settings': 0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0)
+      '@deepseek-ai/dsh-llm-pi-ai': 0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
+      '@deepseek-ai/dsh-settings': 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
       '@deepseek-ai/schemastery': 3.19.0
     optionalDependencies:
       '@earendil-works/pi-ai': 1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
 
-  dsh-connect-workbuddy@5.38.6(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-settings@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)):
+  dsh-connect-workbuddy@5.38.6(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-settings@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)):
     dependencies:
       '@deepseek-ai/dsh-atomic-write': 0.2.2-rc.5
-      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5
+      '@deepseek-ai/dsh-attachment': 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)
       '@deepseek-ai/dsh-home-paths': 0.2.2-rc.5
       '@deepseek-ai/dsh-host-webserver': 0.2.2-rc.5
       '@deepseek-ai/dsh-llm': 0.2.2-rc.5
-      '@deepseek-ai/dsh-llm-pi-ai': 0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
-      '@deepseek-ai/dsh-settings': 0.2.2-rc.5(@deepseek-ai/schemastery@3.19.0)
+      '@deepseek-ai/dsh-llm-pi-ai': 0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
+      '@deepseek-ai/dsh-settings': 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
       '@deepseek-ai/schemastery': 3.19.0
     optionalDependencies:
       '@deepseek-ai/dsh-client-ui-primitives': 0.2.2-rc.5
@@ -2480,11 +2516,11 @@ snapshots:
 
   dsh-derive-watcher@0.5.1: {}
 
-  dsh-doc-review@https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da(@deepseek-ai/dsh-attachment@0.2.2-rc.5):
+  dsh-doc-review@https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5):
     dependencies:
       '@deepseek-ai/dsh-api-gateway': 0.2.2-rc.5
-      '@deepseek-ai/dsh-commands': 0.2.2-rc.5(@deepseek-ai/dsh-attachment@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)
-      '@deepseek-ai/dsh-jobs': 0.2.2-rc.5
+      '@deepseek-ai/dsh-commands': 0.2.2-rc.5(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)
+      '@deepseek-ai/dsh-jobs': 0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)
       '@deepseek-ai/dsh-llm': 0.2.2-rc.5
       '@deepseek-ai/dsh-tools': 0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5)
       '@deepseek-ai/schemastery': 3.19.0
@@ -2502,6 +2538,12 @@ snapshots:
       - '@deepseek-ai/dsh-workspace'
       - bufferutil
       - utf-8-validate
+
+  dsh-gitbash-shell@0.55.2(@deepseek-ai/schemastery@3.19.0):
+    dependencies:
+      '@deepseek-ai/schemastery': 3.19.0
+    optionalDependencies:
+      '@dsh-ops/fastctx-win32-x64': 0.2.1
 
   dsh-global-rules@0.2.2: {}
 
