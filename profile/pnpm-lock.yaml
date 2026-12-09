@@ -27,7 +27,6 @@ overrides:
   '@linxin666/dsh-ssh': 0.4.21
   '@linxin666/dsh-task-board-remote': 0.4.21
   '@linxin666/dsh-usage': 0.4.21
-  '@linxin666/dsh-web-all': 0.4.21
   '@linxin666/dsh-win-bash': 0.4.21
 
 importers:
@@ -73,15 +72,15 @@ importers:
       '@earendil-works/pi-ai':
         specifier: 1.8.0
         version: 1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)
-      '@linxin666/dsh-web-all':
+      '@linxin666/dsh-client-ui-diagrams':
         specifier: 0.4.21
         version: 0.4.21
       billion-context:
         specifier: github:JiewiW/billion-context#v0.5.0
-        version: git+https://github.com/JiewiW/billion-context.git#c86cd1660424e70e7080e8e1f783dd453b71a864(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
+        version: https://codeload.github.com/JiewiW/billion-context/tar.gz/c86cd1660424e70e7080e8e1f783dd453b71a864(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0)
       dsh-compaction-settings:
         specifier: github:JiewiW/dsh-compaction-settings#v1.0.0
-        version: git+https://github.com/JiewiW/dsh-compaction-settings.git#6b4d76140399044cf70c7132d4181b35ce207fed
+        version: https://codeload.github.com/JiewiW/dsh-compaction-settings/tar.gz/6b4d76140399044cf70c7132d4181b35ce207fed
       dsh-connect-trae:
         specifier: 4.19.11
         version: 4.19.11(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))
@@ -105,7 +104,7 @@ importers:
         version: 0.2.2
       dsh-injection-tune:
         specifier: github:JiewiW/dsh-injection-tune#v0.6.4
-        version: git+https://github.com/JiewiW/dsh-injection-tune.git#38f040a5d525d9a557c8b18ebcd1a15bb16944ca(@deepseek-ai/schemastery@3.19.0)
+        version: https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/38f040a5d525d9a557c8b18ebcd1a15bb16944ca(@deepseek-ai/schemastery@3.19.0)
       dsh-naonao:
         specifier: github:JiewiW/dsh-naonao#v0.1.1
         version: https://codeload.github.com/JiewiW/dsh-naonao/tar.gz/fa202461b3688842c6ab7973d03f82e35099256a
@@ -119,8 +118,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       dsh-session-kit:
-        specifier: 9.1.0
-        version: 9.1.0(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(zod@4.6.6)
+        specifier: 7.0.0
+        version: 7.0.0(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(zod@4.6.6)
       dsh-session-window:
         specifier: github:JiewiW/dsh-session-window#v0.2.1
         version: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1
@@ -750,11 +749,6 @@ packages:
       '@deepseek-ai/dsh': '>=0.2.2-rc.3'
       react: ^18.2.0
 
-  '@linxin666/dsh-web-all@0.4.21':
-    resolution: {integrity: sha512-UQW5S+t6YmwsclAAcayHVpBmAEPxJ2W6Dk7ob++p279NfU93pDDHCzUVE07uGbSGMkI36aha0U/WY18P+kL0GQ==}
-    peerDependencies:
-      '@deepseek-ai/dsh': '>=0.2.2-rc.3'
-
   '@linxin666/dsh-win-bash@0.4.21':
     resolution: {integrity: sha512-oWX8OQpV95eyZHK0sT+CuMYo8vSIWnqcY4S3JfEdmNT+EXsQE2cicguQZUlB9AEKDVIZInG0D3+1vUqybq5kgA==}
     peerDependencies:
@@ -939,8 +933,8 @@ packages:
   bignumber.js@9.3.1:
     resolution: {integrity: sha512-Ko0uX15oIUS7wJ3Rb30Fs6SkVbLmPBAKdlm7q9+ak9bbIeFf0MwuBsQV6z7+X768/cHsfg+WlysDWJcmthjsjQ==}
 
-  billion-context@git+https://github.com/JiewiW/billion-context.git#c86cd1660424e70e7080e8e1f783dd453b71a864:
-    resolution: {commit: c86cd1660424e70e7080e8e1f783dd453b71a864, repo: https://github.com/JiewiW/billion-context.git, type: git}
+  billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/c86cd1660424e70e7080e8e1f783dd453b71a864:
+    resolution: {gitHosted: true, integrity: sha512-JKuZDnDz31U7JGRrtpUzt/Rkq/OJtmeoQ5l0hvAhsgEATlkw+2uG/zy8EAc+bncV3a+oXwg0SLjh6JZ/MAId2A==, tarball: https://codeload.github.com/JiewiW/billion-context/tar.gz/c86cd1660424e70e7080e8e1f783dd453b71a864}
     version: 0.5.0
     engines: {node: '>=20'}
     peerDependencies:
@@ -1052,8 +1046,8 @@ packages:
   detect-node@2.1.0:
     resolution: {integrity: sha512-T0NIuQpnTvFDATNuHN5roPwSBG83rFsuO+MXXH9/3N1eFbn4wcPjttvjMLEPWJ0RGUYgQE7cGgS3tNxbqCGM7g==}
 
-  dsh-compaction-settings@git+https://github.com/JiewiW/dsh-compaction-settings.git#6b4d76140399044cf70c7132d4181b35ce207fed:
-    resolution: {commit: 6b4d76140399044cf70c7132d4181b35ce207fed, repo: https://github.com/JiewiW/dsh-compaction-settings.git, type: git}
+  dsh-compaction-settings@https://codeload.github.com/JiewiW/dsh-compaction-settings/tar.gz/6b4d76140399044cf70c7132d4181b35ce207fed:
+    resolution: {gitHosted: true, integrity: sha512-ESCkr7yNjKyvEc3ft84DSGcROjHkGIoXoBBbGt2xjV+NzsZz6Ft+kTN9hrnvBwfpTnPib3cTqmz1aJ1rig1fSw==, tarball: https://codeload.github.com/JiewiW/dsh-compaction-settings/tar.gz/6b4d76140399044cf70c7132d4181b35ce207fed}
     version: 1.0.0
     peerDependencies:
       '@deepseek-ai/cordis': ~4.1.0
@@ -1120,7 +1114,7 @@ packages:
       '@deepseek-ai/dsh': '>=0.1.5-rc.1 <0.2.0 || >=0.2.0-rc.1 <0.3.0-0'
 
   dsh-doc-review@https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da}
+    resolution: {gitHosted: true, integrity: sha512-Hdhd9vzUoD0O9RcS1cbXMv9nKF3CjwFMBGmvs43NPSTgzre1fYQtyri+J5LGa0Jb3IYE3zhN4eSw2JEefpJTNQ==, tarball: https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da}
     version: 0.3.7
     engines: {node: '>=20'}
     peerDependencies:
@@ -1143,15 +1137,15 @@ packages:
   dsh-global-rules@0.2.2:
     resolution: {integrity: sha512-MGicQB5o1cCJ9Gto7WTXp0WVm9dcqkmacGoPu3I1RqfTa6ivHvzZMcoxix3NNJyTXDAcju/MoLmYd5ZnzI1Ggw==}
 
-  dsh-injection-tune@git+https://github.com/JiewiW/dsh-injection-tune.git#38f040a5d525d9a557c8b18ebcd1a15bb16944ca:
-    resolution: {commit: 38f040a5d525d9a557c8b18ebcd1a15bb16944ca, repo: https://github.com/JiewiW/dsh-injection-tune.git, type: git}
+  dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/38f040a5d525d9a557c8b18ebcd1a15bb16944ca:
+    resolution: {gitHosted: true, integrity: sha512-lJFXMeSIwF5SZbYkrX3baGiv7U5N4z6wJJGk7XBjvB/uGrmMR+s82OvdR+ehT4mKZ3/xFfeQ8Va8ebH4/89U6A==, tarball: https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/38f040a5d525d9a557c8b18ebcd1a15bb16944ca}
     version: 0.6.4
     peerDependencies:
       '@deepseek-ai/cordis': ~4.0.5
       '@deepseek-ai/schemastery': ~3.18.5
 
   dsh-naonao@https://codeload.github.com/JiewiW/dsh-naonao/tar.gz/fa202461b3688842c6ab7973d03f82e35099256a:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/JiewiW/dsh-naonao/tar.gz/fa202461b3688842c6ab7973d03f82e35099256a}
+    resolution: {gitHosted: true, integrity: sha512-SV8RfMXOwOaRecutqEuEnslHPEU+i0vhEYJPlYohWxmzNygy+NMRj/aDPF1z/jJTmtt1t0p9tKPlB628S3DS8A==, tarball: https://codeload.github.com/JiewiW/dsh-naonao/tar.gz/fa202461b3688842c6ab7973d03f82e35099256a}
     version: 0.1.1
 
   dsh-plugin-dev-kb@1.8.6:
@@ -1161,7 +1155,7 @@ packages:
       '@deepseek-ai/cordis': ^4.0.1
 
   dsh-sampling-sliders@https://codeload.github.com/JiewiW/dsh-sampling-sliders/tar.gz/2a7b54e9f5c59ac1f6340270ed6c7e55c252cda8:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/JiewiW/dsh-sampling-sliders/tar.gz/2a7b54e9f5c59ac1f6340270ed6c7e55c252cda8}
+    resolution: {gitHosted: true, integrity: sha512-nqh4vJD8/DWvNvJsbQsq7s0dfUzIKLsLchlt1/EckQHcTq/FzptmZwGlANbRfzcwqZMONC5I7fgROrhpvl8OZQ==, tarball: https://codeload.github.com/JiewiW/dsh-sampling-sliders/tar.gz/2a7b54e9f5c59ac1f6340270ed6c7e55c252cda8}
     version: 0.1.0
     peerDependencies:
       '@deepseek-ai/cordis': ^4.0.1
@@ -1172,8 +1166,8 @@ packages:
   dsh-session-id@0.1.2:
     resolution: {integrity: sha512-TwmVBBomfVawjNGU9xdxTvFjLeGaJlOXk5O6iO0loBdAbcwNk3+A5up/kl5THrD0GCZwVTDINSsuAUXosUZgQA==}
 
-  dsh-session-kit@9.1.0:
-    resolution: {integrity: sha512-dmXUY30Uzjj+VWopPvG2XVcBnRWqYjvyxrS3Njg54YmlcbhGKJ9zLq5CG1ozoJF4xRltH55+Sg8EA+2WLjt79g==}
+  dsh-session-kit@7.0.0:
+    resolution: {integrity: sha512-Fj6vzvtlsblyaHb/bfQwBElXb7bowmXljQmF3hUHBNJjNJ3U3FHE5nDsbEWN00lCFmMBztc6MbPpVwSs0ysPHw==}
     peerDependencies:
       '@deepseek-ai/cordis': ^4.0.1
       '@deepseek-ai/dsh-api-remotes': ^0.2.0-rc.1
@@ -1202,12 +1196,12 @@ packages:
         optional: true
 
   dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1}
+    resolution: {gitHosted: true, integrity: sha512-snXJrTn5isuhPx3FZGD9YDWv1tUzghDYHqkvgmT+npxoRH1wbiE4fstxh/kzmpNa+xwAB1hBpEQr9SzVkm2tsw==, tarball: https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1}
     version: 0.2.1
     engines: {dsh: '>=0.2.2-rc.5 <0.3.0'}
 
   dsh-side-coder@https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e}
+    resolution: {gitHosted: true, integrity: sha512-Dh0SQwTUPkNSoLDqPd1gw/O5QWqVMGShC2Cjb6UZZ1GizXe21OtkMZXtC6CuCd+/Gb5U+wdteD04RfrFQgZOow==, tarball: https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e}
     version: 0.1.1
 
   dsh-skill-manager@0.1.3:
@@ -1216,7 +1210,7 @@ packages:
       react: ^18.2.0
 
   dsh-skill-quality-gate@https://codeload.github.com/JiewiW/dsh-skill-quality-gate/tar.gz/15a42e2179a5978c6eb7d55d41af1921a97543f3:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/JiewiW/dsh-skill-quality-gate/tar.gz/15a42e2179a5978c6eb7d55d41af1921a97543f3}
+    resolution: {gitHosted: true, integrity: sha512-ADVefJoOT0oAzwURqENVTCYY6q1FDxXSY2aInhtphHMMKzcmRU7vo4nYpaErXlEhalO3O+yDwYhMrA6ZvkhIrQ==, tarball: https://codeload.github.com/JiewiW/dsh-skill-quality-gate/tar.gz/15a42e2179a5978c6eb7d55d41af1921a97543f3}
     version: 0.1.0
     engines: {node: '>=18'}
     peerDependencies:
@@ -1228,13 +1222,13 @@ packages:
       '@deepseek-ai/dsh': '>=0.1.5-rc.1 <0.2.0 || >=0.2.0-rc.1 <0.3.0-0'
 
   dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d}
+    resolution: {gitHosted: true, integrity: sha512-XUqc95uztq0ZODflRR908tPjvt6fVisCgdI5dDyotwpF4yX1a7V+xiArPsH/o7nC+5zWpNfMcrW1JZhaILRdBw==, tarball: https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d}
     version: 0.4.0
     peerDependencies:
       '@deepseek-ai/dsh': '>=0.2.0-rc.1 <0.3.0-0'
 
   dsh-token-badges@https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89}
+    resolution: {gitHosted: true, integrity: sha512-9wtX7baXQMciVaa5JGui+7Ggatm0xYUyJllCrvpB44mN9oNhC/3N3T7Lxti9fsbdP1vGWZCk+supsjWH/b8i0w==, tarball: https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89}
     version: 0.1.0
 
   ecdsa-sig-formatter@1.0.11:
@@ -2236,37 +2230,6 @@ snapshots:
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
 
-  '@linxin666/dsh-web-all@0.4.21':
-    dependencies:
-      '@linxin666/dsh-agents': 0.4.21
-      '@linxin666/dsh-client-ui-browser-view': 0.4.21
-      '@linxin666/dsh-client-ui-community-plugins': 0.4.21
-      '@linxin666/dsh-client-ui-diagrams': 0.4.21
-      '@linxin666/dsh-client-ui-market': 0.4.21
-      '@linxin666/dsh-client-ui-plugin-manager': 0.4.21
-      '@linxin666/dsh-client-ui-preset-center': 0.4.21
-      '@linxin666/dsh-client-ui-skill-explorer': 0.4.21
-      '@linxin666/dsh-client-ui-skin-center': 0.4.21
-      '@linxin666/dsh-client-ui-task-board': 0.4.21
-      '@linxin666/dsh-client-ui-task-board-github': 0.4.21
-      '@linxin666/dsh-client-ui-task-board-ssh': 0.4.21
-      '@linxin666/dsh-client-ui-task-board-team': 0.4.21
-      '@linxin666/dsh-client-ui-web-ui-settings': 0.4.21
-      '@linxin666/dsh-i18n': 0.4.21
-      '@linxin666/dsh-liangshen': 0.4.21
-      '@linxin666/dsh-pet': 0.4.21
-      '@linxin666/dsh-remote-bridge': 0.4.21
-      '@linxin666/dsh-session-archive': 0.4.21
-      '@linxin666/dsh-ssh': 0.4.21
-      '@linxin666/dsh-task-board-remote': 0.4.21
-      '@linxin666/dsh-usage': 0.4.21
-      '@linxin666/dsh-win-bash': 0.4.21
-    transitivePeerDependencies:
-      - bufferutil
-      - react
-      - react-dom
-      - utf-8-validate
-
   '@linxin666/dsh-win-bash@0.4.21': {}
 
   '@node-rs/jieba-android-arm-eabi@2.0.4':
@@ -2414,7 +2377,7 @@ snapshots:
 
   bignumber.js@9.3.1: {}
 
-  billion-context@git+https://github.com/JiewiW/billion-context.git#c86cd1660424e70e7080e8e1f783dd453b71a864(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0):
+  billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/c86cd1660424e70e7080e8e1f783dd453b71a864(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(@deepseek-ai/dsh-typert-protocol@0.2.2-rc.5)(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0):
     dependencies:
       '@deepseek-ai/dsh-brand': 0.2.2-rc.5
       '@deepseek-ai/dsh-llm': 0.2.2-rc.5
@@ -2503,7 +2466,7 @@ snapshots:
   detect-node@2.1.0:
     optional: true
 
-  dsh-compaction-settings@git+https://github.com/JiewiW/dsh-compaction-settings.git#6b4d76140399044cf70c7132d4181b35ce207fed: {}
+  dsh-compaction-settings@https://codeload.github.com/JiewiW/dsh-compaction-settings/tar.gz/6b4d76140399044cf70c7132d4181b35ce207fed: {}
 
   dsh-connect-trae@4.19.11(@deepseek-ai/dsh-atomic-write@0.2.2-rc.5)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-home-paths@0.2.2-rc.5)(@deepseek-ai/dsh-host-webserver@0.2.2-rc.5)(@deepseek-ai/dsh-llm-pi-ai@0.2.2-rc.5(@deepseek-ai/cordis-plugin-loader@1.1.0)(@deepseek-ai/dsh-attachment@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-timeout@0.2.2-rc.5)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6))(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-settings@0.2.2-rc.5(@deepseek-ai/dsh-brand@0.2.2-rc.5)(@deepseek-ai/schemastery@3.19.0))(@deepseek-ai/schemastery@3.19.0)(@earendil-works/pi-ai@1.8.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.6)):
     dependencies:
@@ -2570,7 +2533,7 @@ snapshots:
 
   dsh-global-rules@0.2.2: {}
 
-  dsh-injection-tune@git+https://github.com/JiewiW/dsh-injection-tune.git#38f040a5d525d9a557c8b18ebcd1a15bb16944ca(@deepseek-ai/schemastery@3.19.0):
+  dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/38f040a5d525d9a557c8b18ebcd1a15bb16944ca(@deepseek-ai/schemastery@3.19.0):
     dependencies:
       '@deepseek-ai/schemastery': 3.19.0
 
@@ -2584,7 +2547,7 @@ snapshots:
 
   dsh-session-id@0.1.2: {}
 
-  dsh-session-kit@9.1.0(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(zod@4.6.6):
+  dsh-session-kit@7.0.0(@deepseek-ai/dsh-client-ui-primitives@0.2.2-rc.5)(@deepseek-ai/dsh-client-ui-renderer@0.2.2-rc.5)(@deepseek-ai/dsh-llm@0.2.2-rc.5)(@deepseek-ai/dsh-tools@0.2.2-rc.5(@deepseek-ai/dsh-llm@0.2.2-rc.5))(zod@4.6.6):
     dependencies:
       '@deepseek-ai/dsh-client-ui-primitives': 0.2.2-rc.5
       '@deepseek-ai/dsh-client-ui-renderer': 0.2.2-rc.5

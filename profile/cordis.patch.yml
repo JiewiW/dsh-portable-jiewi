@@ -1,26 +1,6 @@
 # Your patch layer for this dsh profile, applied after every bundle layer:
 # a top-level YAML array of loader patch entries (id-targeted config
 # overrides, disables, and insert lists; `!!js` expressions allowed).
-- id: web-ui-pet
-  name: "@linxin666/dsh-pet"
-  config:
-    visible: true
-    size: 160
-    right: 1706
-    bottom: 121
-    petId: whale-girl-refined
-    decorationEnabled: false
-    enabled: false
-- id: web-ui-task-board
-  name: "@linxin666/dsh-client-ui-task-board"
-  config:
-    plugin: "@linxin666/dsh-client-ui-task-board"
-    preventIdleSleep: true
-- id: web-ui-usage
-  name: "@linxin666/dsh-usage"
-  config:
-    plugin: "@linxin666/dsh-usage"
-    enabled: false
 - id: ui-settings-general
   name: "@deepseek-ai/dsh-client-ui-settings-general"
   config:
@@ -1272,6 +1252,48 @@
   name: "@deepseek-ai/dsh-subagent"
   config:
     maxActiveSubagents: 16
+- id: dsh-compaction-settings
+  name: dsh-compaction-settings
+  config:
+    thresholdRatio: 0.8
+
+# chrome-devtools MCP (2026-12-04)：用本机 Edge 充当 Chrome 内核浏览器，
+# 不安装 Chrome。serverName 前缀 mcp__chrome_devtools__ 不在 injection-tune
+# 的 tool-gate deny 名单里，默认可见。
+
+- id: compaction-acp
+  name: billion-context
+  config:
+    prompts:
+      nudge:
+        normal: 'COMPRESSION REQUIRED — context usage is at {pct}%. Compress consumed
+          ranges NOW, in this step, before doing anything else. This is NOT
+          optional and NOT merely advisory: deferring compression is what causes
+          a forced native compaction that silently loses information. If no
+          range is consumed enough to compress, state that explicitly in your
+          next message.'
+        emergency: '⚠️ CRITICAL CONTEXT PRESSURE — usage is at {pct}%. STOP what you are
+          doing and compress consumed ranges IMMEDIATELY. This is the last safe
+          window before the native forced compaction; further delay will lose
+          information. Do not start new work until compression is done.'
+    # T2 蒸馏阈值定档（2026-12-06）：基于 27 个真实压缩会话实测，原默认
+    # tier2Threshold=75000 不可达（实测 max t2Pen 19476）。此处的 nudge 是
+    # config.nudge（不是 prompts.nudge），tiers 走 coreOverrides 逃逸舱最后合并。
+    # 注意 tier2GrowthMultiplier 是乘数：50000 × 0.06 = 3000 token 门槛。
+    # T3 定档（2026-12-06，保守方案）：tier3Trigger 2000 -> 13（合法下限：校验要求
+    # > tier2Trigger=12，见 acpk/src/config.ts:141）。本机内核 T3 与 T2 共用
+    # tier2Threshold=3000，无独立 token 门槛旋钮；离线回放（去重后 23 会话、7 个
+    # 会话产出 T2 块、单会话最多 4 块、t3Pen 最大 1468）证明 13/3000 下 T3 为 0 次。
+    # 结论：13 只作合法储备值，当前语料 T3 不会真的触发；若将来要启用，须改内核
+    # 增加独立 T3 门槛（回放显示 700 token 可触发 1 次、回收 942 token）。
+    coreOverrides:
+      nudge:
+        tier2GrowthMultiplier: 0.06
+      tiers:
+        enabled: true
+        tier2Trigger: 12
+        tier3Trigger: 13
+
 - id: ui-chat
   name: "@deepseek-ai/dsh-client-ui-chat"
   config:
@@ -1320,44 +1342,6 @@
               low: low
               medium: medium
               xhigh: xhigh
-- id: web-ui-skin-center
-  name: "@linxin666/dsh-client-ui-skin-center"
-  config:
-    skin-custom-theme:
-      applied: false
-      dark:
-        accent: "#7c91ff"
-        background: "#171719"
-        foreground: "#f3f3f3"
-        contrast: 30
-# ★2026-10-10 会话"批量消失"修复（经实测复核，结论见 <DSH_ROOT>/.workbuddy/memory/2026-10-10.md）
-#
-# 【真凶】@linxin666/dsh-session-archive（由 dsh-web-all 的 cordis.patch.yml 用 `- insert` 默认启用，
-#   id=web-ui-session-archive）。它的 buildInventory 把sessionsRoot 下**所有项目目录**的会话
-#   拼进同一个 rows，且 autoArchiveCandidates 判据里**没有工作区归属过滤**⇒
-#   任何一次批量归档都会波及全部工作区（<DSH_ROOT> 29 个会话被藏 28 个）。
-#   dsh-session-kit 的归档面板默认 archiveVisible=true，且过滤器首项是「全部工作目录」，
-#   极易一次误选全量 ⇒ 这是本次事故最可能的触发方式。
-#   证据：两个归档账本（dsh-session-archive/archive-ledger.json、auto-memory-archive-ledger.json）
-#   均为空 ⇒ 不是自动策略跑的；核心 dsh-workspace 只被动执行 archiveSession，无自动策略。
-#
-# 【处置】显式关掉它的自动归档/自动删除（本来默认就是 false，这里写死防被上游改默认值）。
-#   ★手动归档能力保留 —— 用户仍可在侧栏主动归档单个会话。
-- id: web-ui-session-archive
-  name: "@linxin666/dsh-session-archive"
-  config:
-    plugin: "@linxin666/dsh-session-archive"
-    enabled: true
-    autoArchiveEnabled: false
-    autoDeleteEnabled: false
-    autoArchiveDays: 3650
-    autoDeleteDays: 3650
-
-# auto-memory 侧加固：它自持一套归档（默认 autoArchiveDays=2，lib/index.js:733-736），
-# 每 15s 心跳调一次 sessionArchiveSweep（18557 行）。
-#   它**有**hubDirs 工作区过滤（_hubProjectDirs + rows 构建 + 删除前复验，共 5 处校验），
-#   实测解析正确、只会碰中枢工作区 ⇒ 本次事故它不是元凶。
-#   但仍关掉自动归档：宁��不要误伤，且与上面的 session-archive 保持一致的保守口径。
 - id: auto-memory
   name: "@a9i5k4/dsh-auto-memory"
   config:
@@ -1441,3 +1425,21 @@
       name: Git Bash
       args:
         - -i
+
+# chrome-devtools MCP：用本机 Edge 充当 Chrome 内核浏览器，不安装 Chrome。
+# serverName 前缀 mcp__chrome_devtools__ 不在 injection-tune 的 tool-gate deny 名单里，默认可见。
+# 需要 @deepseek-ai/dsh-mcp-client（bootstrap.ps1 检测到本段会自动补装）。
+# executablePath 是机器相关路径：非 Windows / 未装 Edge 的机器请删除本段或改成本机浏览器路径。
+- insert:
+    - id: mcp-chrome-devtools
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: chrome_devtools
+        transport: stdio
+        command: npx
+        args:
+          - '-y'
+          - 'chrome-devtools-mcp@1.15.0'
+          - '--executablePath=C:Program Files (x86)MicrosoftEdgeApplicationmsedge.exe'
+          - '--no-usage-statistics'
+        failOnStartupError: false
