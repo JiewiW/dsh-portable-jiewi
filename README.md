@@ -24,13 +24,23 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 
 可加参数：`-WebPort 3080`（端口）、`-NodeHome 'D:\Software\nodejs'`（Node 路径）、`-SkipLaunch`（只装不启动）、`-NoBrowser`、`-SkipSkills`（不部署技能）。
 
+2026-12-09 新增（详见 [docs/migration-bugfixes-20261209-applied.md](docs/migration-bugfixes-20261209-applied.md)）：
+
+| 参数 | 默认 | 作用 |
+|---|---|---|
+| `-RegistryMirror` | `https://registry.npmmirror.com` | 安装时使用的 npm 镜像；改回官方源传 `https://registry.npmjs.org` |
+| `-FullInstallScripts` | 关 | 默认 `--ignore-scripts`（cloudflared / cpu-features 的 install 脚本在受限网络下会挂死）；需要这些二进制时打开 |
+| `-ForceProfileConfig` | 关 | `cordis.patch.yml` 是**机器本地活配置**（运行时会回写账号 / Git Bash 路径 / 模型 catalog / 默认模型 / insert 段），默认**只在目标不存在时复制**；已存在则只打印差异类别。要整份覆盖配方模板才传本开关，会先自动备份 |
+
+安装流程本身也加固了：装前把清单备份到 `~/.dsh/profiles/web/.bootstrap-backup-<时间戳>/`，先跑 `pnpm install --lockfile-only` 预演（只校验不碰 node_modules），通过才真装——避免 pnpm 在 frozen 校验失败前就把在役依赖树清空。装完自动跑一次 `DSH-fix-profile-shadowed-deps.ps1`，不用等手动冷启动才发现插件 junction 失效。
+
 ## 这是什么 / 不是什么
 
 - 本机 DSH **不是**官方 `deepseek-ai/deepseek-harness` 的源码检出，而是一个 npm 安装式 runtime，叠加了大量就地补丁和第三方插件。本仓库保存的就是这套"配方 + 补丁"，而不是官方上游源码，也不是压缩包式开箱即用的安装包。
 - **长会话窗口已从内核补丁改为插件**：早期靠 `DSH-fix-chat-history-window.ps1` 就地改内核常量，但每次 pnpm 升级都会覆盖、锚点失配后静默失效，长会话又变慢。现改用 `dsh-session-window` 插件（`github:JiewiW/dsh-session-window`）在运行时包裹会话事件源，升级不会破坏。**不要再用内核补丁实现同一功能**——两个裁剪器会互相打架。该脚本已从仓库移除。
 - **仓库名与 npm 包重名，别装错**：npm 上的 `dsh-portable`（`wjf1/dsh-portable`）是"把 DSH home 导出为 `.dshpkg`、再在别处导入恢复"的迁移工具插件，与本仓库无关；执行 `dsh plugin add dsh-portable` 装到的是那个工具，本配方只通过 `git clone` + `bootstrap.ps1` 部署。
 - 与官方版的完整差异见 [docs/diff-report.md](docs/diff-report.md)。
-- 已有安装原地升级（而非新机克隆）的缺陷与修复记录见 [docs/migration-bugfixes-20261209.md](docs/migration-bugfixes-20261209.md)。
+- 已有安装原地升级（而非新机克隆）的缺陷与修复记录见 [docs/migration-bugfixes-20261209.md](docs/migration-bugfixes-20261209.md)；这 11 项缺陷**在配方里的实际落地**（改了什么、为什么这么改、验证结果）见 [docs/migration-bugfixes-20261209-applied.md](docs/migration-bugfixes-20261209-applied.md)。
 - 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `billion-context` 是无法从公共 npm 获取的自定义 fork，指向 `JiewiW/billion-context` 的固定 commit。
 - **必须能访问公网**：引擎与大部分插件走 npm 官方源（`registry.npmjs.org`），另有 **11 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
   - 国内网络若 `github.com` 不可达，`pnpm install` 会在 git 依赖处失败。先配代理再跑 bootstrap，例如 `$env:HTTPS_PROXY='http://127.0.0.1:10808'`、`$env:HTTP_PROXY='http://127.0.0.1:10808'`。

@@ -27,7 +27,16 @@ param(
     [int]$WebPort = 3080,
     [switch]$SkipLaunch,
     [switch]$NoBrowser,
-    [switch]$SkipSkills
+    [switch]$SkipSkills,
+    # 2026-12-09 缺陷修复（Bug 8）：cordis.patch.yml 是「机器本地活配置」，
+    # 运行时会被 DSH 回写（模型 catalog、账号、Git Bash 路径、默认模型、insert 段）。
+    # 默认不再整份覆盖；只有显式传本开关才覆盖。
+    [switch]$ForceProfileConfig,
+    # 2026-12-09 缺陷修复（Bug 4）：国内网络下 registry.npmjs.org 可达但慢，
+    # 且 cloudflared / cpu-features 的 install 脚本会去 GitHub Release 拉二进制而挂死。
+    # 默认走国内镜像 + 跳过生命周期脚本；需要完整能力时用 -FullInstallScripts 放开。
+    [string]$RegistryMirror = 'https://registry.npmmirror.com',
+    [switch]$FullInstallScripts
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,11 +76,50 @@ if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot 'node_modules\.bin\dsh.cmd
 # ------------------------------------------------------- 2) 部署 profile ---
 Write-Step "部署 profile 到 $ProfileTarget"
 New-Item -ItemType Directory -Force -Path $ProfileTarget | Out-Null
-# 只覆盖配方文件，不动 node_modules / 会话 / 用户数据
-foreach ($name in @('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', 'cordis.patch.yml', 'cordis.yml')) {
+
+# 2026-12-09 缺陷修复（Bug 8）：清单类文件（package.json / pnpm-lock.yaml /
+# pnpm-workspace.yaml / .npmrc）是配方资产，整份同步；
+# cordis.patch.yml 是「机器本地活配置」——运行时会被 DSH 回写真实账号、
+# Git Bash 路径、模型 catalog、默认模型与 insert 段，整份覆盖会丢 5 类内容。
+# 因此它只在目标不存在时复制，已存在时输出差异摘要并要求显式 -ForceProfileConfig。
+foreach ($name in @('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', 'cordis.yml')) {
     $src = Join-Path $ProfileSource $name
     if (Test-Path -LiteralPath $src) {
         Copy-Item -LiteralPath $src -Destination (Join-Path $ProfileTarget $name) -Force
+    }
+}
+
+$patchSource = Join-Path $ProfileSource 'cordis.patch.yml'
+$patchTarget = Join-Path $ProfileTarget 'cordis.patch.yml'
+if (Test-Path -LiteralPath $patchSource) {
+    if (-not (Test-Path -LiteralPath $patchTarget)) {
+        Copy-Item -LiteralPath $patchSource -Destination $patchTarget -Force
+        Write-Host '  cordis.patch.yml 首次部署（目标机原本没有）。' -ForegroundColor Green
+    } elseif ($ForceProfileConfig) {
+        $backup = "$patchTarget.bak-before-bootstrap-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+        Copy-Item -LiteralPath $patchTarget -Destination $backup -Force
+        Copy-Item -LiteralPath $patchSource -Destination $patchTarget -Force
+        Write-Host "  [!!] 已按 -ForceProfileConfig 覆盖 cordis.patch.yml（原文件备份为 $(Split-Path -Leaf $backup)）。" -ForegroundColor Yellow
+        Write-Host '       账号 / Git Bash 路径 / 默认模型 / 模型 catalog / insert 段会回到配方模板值，需手工回填。' -ForegroundColor Yellow
+    } else {
+        # 差异摘要：只报 5 类会丢的内容，不做逐行 diff
+        $srcText = Get-Content -LiteralPath $patchSource -Raw -Encoding UTF8
+        $dstText = Get-Content -LiteralPath $patchTarget -Raw -Encoding UTF8
+        $diffNotes = @()
+        foreach ($ph in @('<ACCOUNT_ID_CN>', '<ACCOUNT_ID_2>')) {
+            if ($srcText.Contains($ph) -and -not $dstText.Contains($ph)) { $diffNotes += "账号（配方为占位符 $ph，本机已有真实值）" }
+        }
+        if ($srcText.Contains('<GIT_BASH_PATH>') -and -not $dstText.Contains('<GIT_BASH_PATH>')) { $diffNotes += 'Git Bash 路径（配方为占位符，本机已回填）' }
+        if ($dstText -match 'lastCatalog') { $diffNotes += '模型目录 lastCatalog（运行时回写）' }
+        if ($srcText -match '(?m)^\s*model:\s' -and ($srcText -split '(?m)^\s*model:\s')[1] -ne ($dstText -split '(?m)^\s*model:\s')[1]) { $diffNotes += '默认模型' }
+        if ($srcText.Contains('insert:') -ne $dstText.Contains('insert:')) { $diffNotes += 'insert 段（可选能力挂载点）' }
+        if ($diffNotes.Count -gt 0) {
+            Write-Host '  cordis.patch.yml 已存在，保留本机版本（未覆盖）。差异类别：' -ForegroundColor Yellow
+            foreach ($n in $diffNotes) { Write-Host "    - $n" -ForegroundColor Yellow }
+            Write-Host '  如需用配方模板整份覆盖，请加 -ForceProfileConfig（会先自动备份）。' -ForegroundColor Yellow
+        } else {
+            Write-Host '  cordis.patch.yml 已存在，保留本机版本（未检测到 5 类差异）。' -ForegroundColor Green
+        }
     }
 }
 Write-Host '  profile 配置已同步（node_modules 与会话数据保持原样）。' -ForegroundColor Green
@@ -164,11 +212,78 @@ if ($SkipSkills) {
 
 # ------------------------------------------------------- 4) 安装插件 ---
 Write-Step '安装 profile 插件（版本由 pnpm-lock.yaml 锁定）'
+
+# 2026-12-09 缺陷修复（Bug 3）：pnpm 在 frozen 校验失败之前就已经执行了
+# "Recreating node_modules"，会把在役 profile 的依赖树整个清空（只剩 .pnpm 等
+# 4 项），随后 DSH 直接 Cannot find package。这里先把清单与锁文件备份，
+# 再用 --lockfile-only 做一次「预演」：能通过才真装，不通过就立刻停手并保留备份。
+$manifestBackupDir = Join-Path $ProfileTarget ".bootstrap-backup-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+New-Item -ItemType Directory -Force -Path $manifestBackupDir | Out-Null
+foreach ($name in @('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc')) {
+    $src = Join-Path $ProfileTarget $name
+    if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $manifestBackupDir -Force }
+}
+Write-Host "  清单已备份到 $(Split-Path -Leaf $manifestBackupDir)（安装失败可原样还原）。" -ForegroundColor DarkGray
+
 Push-Location -LiteralPath $ProfileTarget
 try {
-    & pnpm install
-    if ($LASTEXITCODE -ne 0) { throw "插件安装失败（exit $LASTEXITCODE）。" }
+    # Bug 4：镜像 + 跳过生命周期脚本。cloudflared 会从 GitHub Release 拉二进制、
+    # cpu-features 会跑 node-gyp，两者在受限网络下会无限挂住。
+    $installArgs = @(
+        'install', '--frozen-lockfile', '--prefer-offline',
+        "--registry=$RegistryMirror",
+        '--config.auto-install-peers=false'
+    )
+    if (-not $FullInstallScripts) { $installArgs += '--ignore-scripts' }
+
+    Write-Host '  预演：只校验锁文件与清单是否一致（不触碰 node_modules）' -ForegroundColor DarkGray
+    & pnpm @installArgs '--lockfile-only'
+    if ($LASTEXITCODE -ne 0) {
+        throw "锁文件预演失败（exit $LASTEXITCODE）：清单与 pnpm-lock.yaml 不一致，已中止，node_modules 未被改动。备份在 $manifestBackupDir"
+    }
+
+    Write-Host '  预演通过，开始实际安装' -ForegroundColor DarkGray
+    & pnpm @installArgs
+    if ($LASTEXITCODE -ne 0) { throw "插件安装失败（exit $LASTEXITCODE）。清单备份在 $manifestBackupDir" }
 } finally { Pop-Location }
+
+# Bug 11：pnpm 只保留锁文件里声明的包，profile 里手工放置的核心包「影子副本」
+# （cosmokit / dsh-tools / schemastery）每次安装都会被裁掉，插件按旧名解析失败。
+# 修复脚本挂在 DSH.ps1 的启动自检链里，只在冷启动时跑 —— 所以安装完必须
+# 显式跑一次，确认修复项归零再算安装完成。
+Write-Step '修复 profile 影子副本（junction 化）'
+$shadowFix = Join-Path $RepoRoot 'DSH-fix-profile-shadowed-deps.ps1'
+if (Test-Path -LiteralPath $shadowFix) {
+    Push-Location -LiteralPath $RepoRoot
+    try {
+        & $shadowFix -DshRoot $RepoRoot
+        Write-Host '  影子副本修复已执行（详见上方 [fixed] 行；第二次运行应归零）。' -ForegroundColor Green
+    } catch {
+        Write-Host "  [!!] 影子副本修复脚本报错：$($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Host '       插件可能因模块实例分裂而加载失败；可手工重跑该脚本。' -ForegroundColor Yellow
+    } finally { Pop-Location }
+} else {
+    Write-Host "  [!!] 未找到 DSH-fix-profile-shadowed-deps.ps1，跳过（插件可能解析失败）。" -ForegroundColor Yellow
+}
+
+# Bug 9：浏览器能力靠 cordis.patch.yml 的 mcp-chrome-devtools 段，依赖
+# @deepseek-ai/dsh-mcp-client。该包无法进锁文件（需联网重算，受限网络下会挂死），
+# 因此在 profile 里单独补装；装不上只降级该能力，不影响整体启动。
+$patchTargetPath = Join-Path $ProfileTarget 'cordis.patch.yml'
+if ((Test-Path -LiteralPath $patchTargetPath) -and
+    (Get-Content -LiteralPath $patchTargetPath -Raw -Encoding UTF8).Contains('dsh-mcp-client')) {
+    Write-Step '补装浏览器 MCP 客户端（cordis.patch.yml 的 mcp-chrome-devtools 段依赖）'
+    Push-Location -LiteralPath $ProfileTarget
+    try {
+        & pnpm add '@deepseek-ai/dsh-mcp-client@0.2.2-rc.5' "--registry=$RegistryMirror" '--ignore-scripts' '--config.auto-install-peers=false'
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host '  [!!] dsh-mcp-client 补装失败：浏览器 MCP 段将加载失败（failOnStartupError:false，其余功能不受影响）。' -ForegroundColor Yellow
+            Write-Host '       可稍后手工重跑：pnpm add @deepseek-ai/dsh-mcp-client@0.2.2-rc.5' -ForegroundColor Yellow
+        } else {
+            Write-Host '  dsh-mcp-client 已装。' -ForegroundColor Green
+        }
+    } finally { Pop-Location }
+}
 
 # ------------------------------------------------------- 5) 启动 + 补丁链 ---
 if ($SkipLaunch) {

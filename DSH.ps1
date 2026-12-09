@@ -102,7 +102,14 @@ function Get-NodeVersion {
 # ------------------------------------------------------------ 1) Node environment ---
 Write-Host '[DSH] Checking Node environment' -ForegroundColor Cyan
 $nodeVersion = Get-NodeVersion
-if ($nodeVersion -notmatch '^v24\.' -and (Test-Path -LiteralPath (Join-Path $NodeHome 'node.exe'))) {
+# $NodeHome 缺省为空串：空串做 Join-Path 会抛 "Cannot bind argument to parameter 'Path'"
+# （ParameterBindingException），虽不致命但会污染 stderr、被误判成启动失败。先判空再拼。
+if ([string]::IsNullOrWhiteSpace($NodeHome)) {
+    $nodeHomeCandidate = $null
+} else {
+    $nodeHomeCandidate = Join-Path $NodeHome 'node.exe'
+}
+if ($nodeVersion -notmatch '^v24\.' -and $nodeHomeCandidate -and (Test-Path -LiteralPath $nodeHomeCandidate)) {
     $env:PATH = $NodeHome + ';' + $env:PATH
     $nodeVersion = Get-NodeVersion
     if ($nodeVersion -match '^v24\.') {
