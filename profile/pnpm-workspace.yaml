@@ -31,14 +31,14 @@ allowBuilds:
   # 与 lock 里的形态严格一致：lock 用 codeload tar.gz+SHA，授权条目也必须带同一个 SHA，
   # 否则 pnpm 认不出授权、报 ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED。
   # repin 时这两处必须同步改（bootstrap/repin 脚本负责）。
-  'billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/c86cd1660424e70e7080e8e1f783dd453b71a864': true
+  'billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/f5f5b231c18b50d601587714c5fa180508a08403': true
   'dsh-compaction-settings@https://codeload.github.com/JiewiW/dsh-compaction-settings/tar.gz/6b4d76140399044cf70c7132d4181b35ce207fed': true
   'dsh-doc-review@https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da': true
-  'dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/38f040a5d525d9a557c8b18ebcd1a15bb16944ca': true
+  'dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/9cf698b7061ef20405e951e7a245eff35494ba5d': true
   'dsh-naonao@https://codeload.github.com/JiewiW/dsh-naonao/tar.gz/fa202461b3688842c6ab7973d03f82e35099256a': true
   'dsh-sampling-sliders@https://codeload.github.com/JiewiW/dsh-sampling-sliders/tar.gz/2a7b54e9f5c59ac1f6340270ed6c7e55c252cda8': true
   'dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1': true
-  'dsh-side-coder@https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3c6c2cb4cb01e159c5ffd8b31a955b5fae16485e': true
+  'dsh-side-coder@https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3070b39b99d190c8d3532836f3233931f13a9a66': true
   'dsh-skill-quality-gate@https://codeload.github.com/JiewiW/dsh-skill-quality-gate/tar.gz/15a42e2179a5978c6eb7d55d41af1921a97543f3': true
   'dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d': true
   'dsh-token-badges@https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89': true
@@ -72,39 +72,17 @@ minimumReleaseAgeExclude:
   - '@linxin666/dsh-client-ui-task-board-github@0.4.5'
   - '@linxin666/dsh-update@0.4.5'
   - billion-context@0.1.187 || 0.1.188 || 0.1.189 || 0.1.190 || 0.1.191 || 0.1.192 || 0.1.193 || 0.1.194 || 0.1.195 || 0.1.196 || 0.1.197 || 0.1.204
-  - dsh-connect-trae@4.4.1 || 4.8.0 || 4.19.11
-  - dsh-connect-workbuddy@5.5.0 || 5.18.1 || 5.38.6
+  - dsh-connect-trae@4.4.1 || 4.8.0 || 4.19.11 || 4.19.15
+  - dsh-connect-workbuddy@5.5.0 || 5.18.1 || 5.38.6 || 5.38.12
   - dsh-derive-watcher@0.3.2 || 0.4.1 || 0.4.2 || 0.4.3 || 0.5.0 || 0.5.1 || 0.6.0
   - dsh-step-governor@0.1.3 || 0.2.1 || 0.2.2 || 0.2.3
-  - dsh-cot-anchor@0.4.1 || 0.4.2 || 0.4.3 || 0.4.4 || 0.4.5
+  - dsh-cot-anchor@0.4.1 || 0.4.2 || 0.4.3 || 0.4.4 || 0.4.5 || 0.4.8
   - dsh-context@0.87.2
 
-# ── @linxin666/* 全家族钉死 0.4.21（Bug 5，2026-12-09）────────────────────────
-# 0.4.21 的子包把部分依赖写成 ^0.4.21，pnpm 重新解析时会落到 0.4.24；
-# 而 0.4.24 要求引擎 >=0.2.3-alpha.4 且 react ^19.3.1，本机引擎 0.2.2-rc.5
-# 不满足 ⇒ 启动日志出现 4 条「incompatible with dsh 0.2.2-rc.5」并禁用对应面板。
-# 注意：pnpm 12 起不再读 package.json 的 pnpm.overrides，必须写在这里。
-overrides:
-  '@linxin666/dsh-agents': 0.4.21
-  '@linxin666/dsh-client-ui-browser-view': 0.4.21
-  '@linxin666/dsh-client-ui-community-plugins': 0.4.21
-  '@linxin666/dsh-client-ui-diagrams': 0.4.21
-  '@linxin666/dsh-client-ui-market': 0.4.21
-  '@linxin666/dsh-client-ui-plugin-manager': 0.4.21
-  '@linxin666/dsh-client-ui-preset-center': 0.4.21
-  '@linxin666/dsh-client-ui-skill-explorer': 0.4.21
-  '@linxin666/dsh-client-ui-skin-center': 0.4.21
-  '@linxin666/dsh-client-ui-task-board': 0.4.21
-  '@linxin666/dsh-client-ui-task-board-github': 0.4.21
-  '@linxin666/dsh-client-ui-task-board-ssh': 0.4.21
-  '@linxin666/dsh-client-ui-task-board-team': 0.4.21
-  '@linxin666/dsh-client-ui-web-ui-settings': 0.4.21
-  '@linxin666/dsh-i18n': 0.4.21
-  '@linxin666/dsh-liangshen': 0.4.21
-  '@linxin666/dsh-pet': 0.4.21
-  '@linxin666/dsh-remote-bridge': 0.4.21
-  '@linxin666/dsh-session-archive': 0.4.21
-  '@linxin666/dsh-ssh': 0.4.21
-  '@linxin666/dsh-task-board-remote': 0.4.21
-  '@linxin666/dsh-usage': 0.4.21
-  '@linxin666/dsh-win-bash': 0.4.21
+# ── @linxin666/* 版本钉死已移除（v1.3.0，2026-12-10）──────────────────────
+# 历史：v1.2.0 之前配方装了整套 @linxin666 web-all（23 个子包），为规避
+# 0.4.24 要求引擎 >=0.2.3-alpha.4 且 react ^19.3.1（本机 0.2.2-rc.5 不满足）
+# 曾用 overrides 把全家族钉在 0.4.21。
+# 现状：web-all 已瘦身为单个 diagrams，且 diagrams 0.4.21 无任何 dependencies，
+# 不会带入其他 @linxin666 包，overrides 因此整段移除。
+# 仍须注意：diagrams 升到 0.4.24 会触发引擎不兼容，升级前先升 DSH 引擎。
