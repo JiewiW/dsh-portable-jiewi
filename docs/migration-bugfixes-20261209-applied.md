@@ -57,8 +57,9 @@ pnpm install --frozen-lockfile --prefer-offline --registry=$RegistryMirror --con
 **关键细节（pnpm 12 行为）**：pnpm 12 起**不再读 `package.json` 的 `pnpm.overrides`**，只读 `pnpm-workspace.yaml`；同时 lock 头部必须存在**完全一致**的 `overrides` 块，否则报
 `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH: current "overrides" configuration doesn't match the value found in the lockfile`。
 
-因此 `profile/pnpm-lock.yaml` 的 `settings:` 之后、`importers:` 之前也补了同一份 `overrides` 块（24 条）。原 `package.json` 里的 `pnpm` 字段已删除（留着只会触发
-`The "pnpm" field in package.json is no longer read by pnpm` 警告）。
+因此 `profile/pnpm-lock.yaml` 的 `settings:` 之后、`importers:` 之前也补了同一份 `overrides` 块（24 条）。
+
+> 配方仓库原本就没有 `package.json` 的 `pnpm.overrides` 字段（`git log -S` 查无此历史），所以本次不需要删除任何东西。曾出现的 `The "pnpm" field in package.json is no longer read by pnpm` 警告来自临时试验目录里的样例清单，与配方无关。
 
 **为什么必须用 overrides 而不是只改清单**：`dsh-web-all@0.4.21` 的依赖表里，`dsh-pet` / `dsh-client-ui-skin-center` / `dsh-client-ui-preset-center` / `dsh-client-ui-community-plugins` 四个写的是 `^0.4.21`（其余 20 个是精确 `0.4.21`），重新解析必然落到 0.4.24。实测 0.4.24 的 `dsh-web-all` 与 `dsh-client-ui-diagrams` 要求 `>=0.2.3-alpha.4`，`diagrams` 还要 `react ^19.3.1`；而 0.4.21 全部是 `>=0.2.2-rc.2` / `>=0.2.2-rc.3` + `react ^18.2.0`，与引擎 `0.2.2-rc.5` 兼容。
 
