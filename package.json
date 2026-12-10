@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "@deepseek-ai/dsh": "0.2.2-rc.5",
-    "node-pty": "^1.2.0-beta.15"
+    "node-pty": "^1.2.0-beta.15",
+    "@deepseek-ai/schemastery": "3.19.0"
   }
 }

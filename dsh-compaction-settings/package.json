@@ -15,6 +15,7 @@
     "settings"
   ],
   "license": "MIT",
+  "type": "module",
   "main": "lib/host.js",
   "exports": {
     ".": "./lib/host.js",

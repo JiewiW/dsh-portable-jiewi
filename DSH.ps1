@@ -1,4 +1,4 @@
-#
+﻿#
 #    DSH one-click launcher (local machine build)
 #
 #    Purpose: Start the dsh web service in the foreground (default http://127.0.0.1:3080).

@@ -11,6 +11,9 @@ importers:
       '@deepseek-ai/dsh':
         specifier: 0.2.2-rc.5
         version: 0.2.2-rc.5(5e93be28f1141f6e349984401afefa0e)
+      '@deepseek-ai/schemastery':
+        specifier: 3.19.0
+        version: 3.19.0
       node-pty:
         specifier: ^1.2.0-beta.15
         version: 1.2.0-beta.15

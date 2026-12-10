@@ -66,7 +66,11 @@ if ($nodeVersion -notmatch '^v24\.') {
 Write-Step "在 $RepoRoot 安装 DSH 引擎依赖"
 Push-Location -LiteralPath $RepoRoot
 try {
-    & pnpm install --frozen-lockfile
+    # 2026-12-10 干净 clone 修复（Bug 6）：该步曾为裸命令，-RegistryMirror 传了也白传，
+    # 国内网络下直连 registry.npmjs.org 极慢甚至卡死。与第 4 步保持一致走镜像。
+    # 故意不加 --ignore-scripts：node-pty 的 postinstall 要拷 conpty.dll/OpenConsole.exe，
+    # 跳过会缺终端能力；云构建脚本挂死由根 pnpm-workspace.yaml 的 allowBuilds 白名单管控。
+    & pnpm install --frozen-lockfile "--registry=$RegistryMirror"
     if ($LASTEXITCODE -ne 0) { throw "引擎依赖安装失败（exit $LASTEXITCODE）。" }
 } finally { Pop-Location }
 if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot 'node_modules\.bin\dsh.cmd'))) {
@@ -106,10 +110,9 @@ if (Test-Path -LiteralPath $patchSource) {
         $srcText = Get-Content -LiteralPath $patchSource -Raw -Encoding UTF8
         $dstText = Get-Content -LiteralPath $patchTarget -Raw -Encoding UTF8
         $diffNotes = @()
-        foreach ($ph in @('<ACCOUNT_ID_CN>', '<ACCOUNT_ID_2>')) {
-            if ($srcText.Contains($ph) -and -not $dstText.Contains($ph)) { $diffNotes += "账号（配方为占位符 $ph，本机已有真实值）" }
-        }
-        if ($srcText.Contains('<GIT_BASH_PATH>') -and -not $dstText.Contains('<GIT_BASH_PATH>')) { $diffNotes += 'Git Bash 路径（配方为占位符，本机已回填）' }
+        # 2026-12-10：模板里实际仍存在的占位符只有 <ACCOUNT_ID_CN>；
+        # <ACCOUNT_ID_2>/<GIT_BASH_PATH> 早已移除，不再参与差异检查（空跑还会误导数量）。
+        if ($srcText.Contains('<ACCOUNT_ID_CN>') -and -not $dstText.Contains('<ACCOUNT_ID_CN>')) { $diffNotes += '账号（配方为占位符 <ACCOUNT_ID_CN>，本机已有真实值）' }
         if ($dstText -match 'lastCatalog') { $diffNotes += '模型目录 lastCatalog（运行时回写）' }
         if ($srcText -match '(?m)^\s*model:\s' -and ($srcText -split '(?m)^\s*model:\s')[1] -ne ($dstText -split '(?m)^\s*model:\s')[1]) { $diffNotes += '默认模型' }
         if ($srcText.Contains('insert:') -ne $dstText.Contains('insert:')) { $diffNotes += 'insert 段（可选能力挂载点）' }
@@ -173,24 +176,27 @@ if (Test-Path -LiteralPath $patchFile) {
     }
 }
 
-# 账号占位符校验（缺陷报告 #13）：cordis.patch.yml 里的 <ACCOUNT_ID_CN>/<ACCOUNT_ID_2>
-# 是脱敏占位符，需在本机回填为真实账号才能命中私聊/群聊路由。bootstrap 不自动猜值，
-# 只在未回填时醒目提示，避免"配置看着对、实际路由全不生效"的静默失效。
+# 账号占位符校验（2026-12-10 干净 clone 修复 Bug 3）：
+# 模板里的 <ACCOUNT_ID_CN> 是脱敏占位符，必须在本机回填真实账号才能对话。旧版只提示
+# 不阻断，导致 bootstrap "成功"、Web 也 200，但发消息时账号无效。这里改为 fail-fast，
+# 并定位到具体行号，方便一次改完。<ACCOUNT_ID_2>/<GIT_BASH_PATH> 已不存在于模板，
+# 不再比对（旧版比对这两个字符串属于空跑，提示数量对不上）。
 if (Test-Path -LiteralPath $patchFile) {
-    $patchText = Get-Content -LiteralPath $patchFile -Raw -Encoding UTF8
-    $placeholders = @()
-    foreach ($ph in @('<ACCOUNT_ID_CN>', '<ACCOUNT_ID_2>')) {
-        if ($patchText.Contains($ph)) { $placeholders += $ph }
+    $patchLines = Get-Content -LiteralPath $patchFile -Encoding UTF8
+    $accountHits = @()
+    for ($i = 0; $i -lt $patchLines.Count; $i++) {
+        if ($patchLines[$i].Contains('<ACCOUNT_ID_CN>')) {
+            $accountHits += ('{0}:{1}' -f $patchFile, ($i + 1))
+        }
     }
-    if ($placeholders.Count -gt 0) {
+    if ($accountHits.Count -gt 0) {
         Write-Host ''
-        Write-Host ("  [!!] cordis.patch.yml 仍有 {0} 个账号占位符未回填：{1}" -f $placeholders.Count, ($placeholders -join ', ')) -ForegroundColor Yellow
-        Write-Host '       请在 ~/.dsh/profiles/web/cordis.patch.yml 中把占位符替换为你的真实账号 ID，' -ForegroundColor Yellow
-        Write-Host '       否则私聊/群聊路由规则不会命中。回填后重启 DSH 生效。' -ForegroundColor Yellow
+        Write-Host ("  [!!] cordis.patch.yml 仍有 {0} 处账号占位符未回填：" -f $accountHits.Count) -ForegroundColor Yellow
+        foreach ($hit in $accountHits) { Write-Host "       $hit" -ForegroundColor Yellow }
         Write-Host ''
-    } else {
-        Write-Host '  账号占位符已回填（cordis.patch.yml 无 <ACCOUNT_ID_*> 残留）。' -ForegroundColor Green
+        throw "账号占位符 <ACCOUNT_ID_CN> 未回填（$($accountHits.Count) 处）。请在 ~/.dsh/profiles/web/cordis.patch.yml 中替换为真实账号 ID 后重跑 bootstrap；未回填时 DSH 虽能启动但无法对话。"
     }
+    Write-Host '  账号占位符已回填（cordis.patch.yml 无 <ACCOUNT_ID_CN> 残留）。' -ForegroundColor Green
 }
 
 # ------------------------------------------------------- 3) 部署 skills ---

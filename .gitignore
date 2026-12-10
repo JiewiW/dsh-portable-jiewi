@@ -32,3 +32,8 @@ Thumbs.db
 # 临时
 _tmp/
 temp/
+
+# 补丁账本：append-only 运行产物，含本机绝对路径 / pnpm 哈希目录，绝不入库
+# （2026-12-10 修复：写入器已改为落到 ~/.dsh/storages/patch-ledgers/）
+tools/patches/*.SHA256.json
+tools/patches/*.SHA256.before-after.json

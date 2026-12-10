@@ -1440,6 +1440,8 @@
         args:
           - '-y'
           - 'chrome-devtools-mcp@1.15.0'
-          - '--executablePath=C:Program Files (x86)MicrosoftEdgeApplicationmsedge.exe'
+          # 2026-12-10 修复（Bug 4）：原值为无引号/无反斜杠的坏路径，启动参数被吃成分隔符。
+          # Windows 下 Edge/Chrome 接受正斜杠；用正斜杠 + 整段引号即可稳定解析。
+          - "--executablePath='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'"
           - '--no-usage-statistics'
         failOnStartupError: false

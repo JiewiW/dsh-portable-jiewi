@@ -20,8 +20,11 @@ import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const HASH_LOG = join(HERE, 'patches', 'agent-loop-p4.SHA256.json')
 const REPO_ROOT = dirname(HERE)
+// 2026-12-10 干净 clone 修复（Bug 5）：补丁账本是 append-only 的运行产物，记录里含
+// 本机绝对路径 / pnpm 哈希目录。写进仓库会首次启动即改脏 tracked 文件，换机器后
+// 无限追加。改写到 ~/.dsh/storages/patch-ledgers/（机器本地，跟随 profile 生命周期）。
+const HASH_LOG = join(os.homedir(), '.dsh', 'storages', 'patch-ledgers', 'agent-loop-p4.SHA256.json')
 // 搜索根一律动态推导，不写死任何本机盘符/目录：
 //   1) 仓库自身 node_modules（bootstrap 在仓库根安装引擎依赖）
 //   2) profile 的 node_modules（插件安装树）

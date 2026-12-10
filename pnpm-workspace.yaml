@@ -1,3 +1,9 @@
+# 2026-12-10 干净 clone 修复（Bug 1）：pnpm 只要在工作目录看到 workspace 文件，
+# 就要求 packages 非空；原来只有 allowBuilds，新机器第 1 步 pnpm install 会直接报
+# "packages field missing or empty"。根包本身也是一个 workspace 包，故列 '.'。
+packages:
+  - '.'
+
 allowBuilds:
   '@deepseek-ai/dsh-subprocess-local': true
   '@google/genai': true

@@ -38,7 +38,9 @@ const STAGE2_MARKER = '/* @local-patch p4-governor-reject */'
 const TEMPLATE_VERSION = '0.2.2-rc.5'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const TEMPLATE_PATH = join(HERE, 'patches', 'goal-round-driver.no-progress.rc2.js')
-const HASH_LOG_DIR = join(HERE, 'patches')
+// 2026-12-10 干净 clone 修复（Bug 5）：补丁账本含本机绝对路径，改写到机器本地
+// ~/.dsh/storages/patch-ledgers/，避免首次启动改脏仓库 tracked 文件。
+const HASH_LOG_DIR = join(os.homedir(), '.dsh', 'storages', 'patch-ledgers')
 const HASH_LOG = join(HASH_LOG_DIR, 'goal-round-driver.SHA256.before-after.json')
 
 const SEARCH_ROOTS = [
