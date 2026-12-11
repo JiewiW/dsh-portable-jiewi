@@ -40,6 +40,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 - **长会话窗口已从内核补丁改为插件**：早期靠 `DSH-fix-chat-history-window.ps1` 就地改内核常量，但每次 pnpm 升级都会覆盖、锚点失配后静默失效，长会话又变慢。现改用 `dsh-session-window` 插件（`github:JiewiW/dsh-session-window`）在运行时包裹会话事件源，升级不会破坏。**不要再用内核补丁实现同一功能**——两个裁剪器会互相打架。该脚本已从仓库移除。
 - **仓库名与 npm 包重名，别装错**：npm 上的 `dsh-portable`（`wjf1/dsh-portable`）是"把 DSH home 导出为 `.dshpkg`、再在别处导入恢复"的迁移工具插件，与本仓库无关；执行 `dsh plugin add dsh-portable` 装到的是那个工具，本配方只通过 `git clone` + `bootstrap.ps1` 部署。
 - 与官方版的完整差异见 [docs/diff-report.md](docs/diff-report.md)。
+- 干净机器"clone 即用"的分轮验证记录：[docs/clean-clone-20261210.md](docs/clean-clone-20261210.md)（首轮，6 项）、[docs/clean-clone-20261211.md](docs/clean-clone-20261211.md)（第二轮，复查修复 + 3 项新缺陷）。
 - 已有安装原地升级（而非新机克隆）的缺陷与修复记录见 [docs/migration-bugfixes-20261209.md](docs/migration-bugfixes-20261209.md)；这 11 项缺陷**在配方里的实际落地**（改了什么、为什么这么改、验证结果）见 [docs/migration-bugfixes-20261209-applied.md](docs/migration-bugfixes-20261209-applied.md)。
 - 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `billion-context` 是无法从公共 npm 获取的自定义 fork，指向 `JiewiW/billion-context` 的固定 commit。
 - **必须能访问公网**：引擎与大部分插件走 npm 官方源（`registry.npmjs.org`），另有 **11 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
