@@ -817,6 +817,22 @@ const COMPACTION_BLOCKS = [
       '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
       '\t}',
     ),
+    // 2026-12-11 干净 clone Bug 1 自愈锚点：DSH-fix-compaction-settings.ps1 会把构造函数
+    // 改写成 volatile 形态，删掉 `this.config = resolveConfig(config);`，原始 5 行锚点因此
+    // 0 命中。DSH.ps1 已把 kernel-patches 提到该脚本之前（主修），此处兜底：volatile 改写
+    // 已在场时改用 `if (this.config.auto)` 这行做锚点，把熔断字段插到它之前——与原始锚点的
+    // 插入位置等价，于是两种改写产物可共存，即使顺序再次错也能自愈。
+    volatileFind: L(
+      '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
+    ),
+    volatileReplace: L(
+      '\t\t/* @local-patch p4-compaction-breaker */',
+      '\t\t// session id → 连续 dsh_compaction_refused 计数 / 熔断状态。',
+      '\t\tthis.p4RefusedStreaks = new Map();',
+      '\t\tthis.p4BreakerOpen = new Map();',
+      '\t\t/* @local-patch-end */',
+      '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
+    ),
   },
   {
     name: 'p4-breaker-helper',
@@ -1164,6 +1180,19 @@ function planGroups(groups, mode) {
           continue
         }
         if (c === 1) { nextText = nextText.replace(block.find, block.replace); continue }
+        // 变体锚点自愈（2026-12-11）：主锚点 0 命中、且该补丁声明了 volatileFind 时，
+        // 说明构造函数已被 DSH-fix-compaction-settings.ps1 改写（`this.config = resolveConfig`
+        // 那行被删）。此时用变体锚点插入同样内容，避免整组判失败后留一条日志了事。
+        if (c === 0 && block.volatileFind !== void 0) {
+          const cv = countOccurrences(nextText, block.volatileFind)
+          if (cv === 1) {
+            nextText = nextText.replace(block.volatileFind, block.volatileReplace)
+            console.log('  [heal] ' + block.name + ': pristine anchor gone (volatile rewrite present), applied via variant anchor')
+            continue
+          }
+          problems.push(block.name + ': find matched ' + c + ' time(s) and variant anchor matched ' + cv + ' time(s) (expected 1)')
+          continue
+        }
         // 锚点已被消费（c!==1）且 marker 也不在 → 真·漂移。
         const marker2 = PRESENT_MARKERS[block.name]
         problems.push(block.name + ': find matched ' + c + ' time(s), no present marker')

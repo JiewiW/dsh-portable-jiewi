@@ -1440,8 +1440,11 @@
         args:
           - '-y'
           - 'chrome-devtools-mcp@1.15.0'
-          # 2026-12-10 修复（Bug 4）：原值为无引号/无反斜杠的坏路径，启动参数被吃成分隔符。
-          # Windows 下 Edge/Chrome 接受正斜杠；用正斜杠 + 整段引号即可稳定解析。
-          - "--executablePath='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'"
+          # 2026-12-11 修复（第二轮 Bug 2，上一轮 78922be 的改法是错的）：
+          # YAML 的双引号只是字符串界定符，上一轮在值里又加了一对单引号，结果单引号成了
+          # argv 的一部分 —— spawn 拿到 "'C:/.../msedge.exe'"，Windows/Node 不剥单引号
+          # （单引号在 cmd 里根本不是引号字符），fs.existsSync 为 false，浏览器起不来。
+          # 参数是作为单个 argv 元素传递的，内部空格不需要再引号；正斜杠 Windows 可用。
+          - '--executablePath=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
           - '--no-usage-statistics'
         failOnStartupError: false

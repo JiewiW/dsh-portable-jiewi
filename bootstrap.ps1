@@ -62,6 +62,23 @@ if ($nodeVersion -notmatch '^v24\.') {
     Write-Host "  node $nodeVersion OK" -ForegroundColor Green
 }
 
+# pnpm 主版本校验（2026-12-11 第二轮报告建议项）：
+# 根 pnpm-workspace.yaml 用 allowBuilds 白名单管控生命周期脚本，而 allowBuilds 是 pnpm 10+
+# 的语义。pnpm 9 不认这个字段，会把所有 postinstall 全都跑一遍 —— 实测 9.15.4 上第 1 步
+# 耗时 14m42s（含 node-pty 拷 conpty.dll），网络差或脚本挂死时可能十几分钟卡住。
+# 这里只警告不阻断：pnpm 9 仍能装成功，强行中止反而挡住可用环境。
+$pnpmVersionLine = (& pnpm --version) 2>$null
+$pnpmMajor = $null
+if ($pnpmVersionLine -match '^(\d+)\.') { $pnpmMajor = [int]$Matches[1] }
+if ($null -ne $pnpmMajor -and $pnpmMajor -lt 10) {
+    Write-Host "  [!!] 检测到 pnpm $pnpmVersionLine（主版本 < 10）。" -ForegroundColor Yellow
+    Write-Host '       pnpm-workspace.yaml 的 allowBuilds 白名单只在 pnpm 10+ 生效，' -ForegroundColor Yellow
+    Write-Host '       当前版本会执行全部 postinstall（node-pty 等），第 1 步可能耗时十几分钟甚至卡住。' -ForegroundColor Yellow
+    Write-Host '       建议先升级：npm i -g pnpm@latest' -ForegroundColor Yellow
+} elseif ($null -ne $pnpmMajor) {
+    Write-Host "  pnpm $pnpmVersionLine OK（allowBuilds 生效）" -ForegroundColor Green
+}
+
 # ------------------------------------------------------- 1) 引擎依赖安装 ---
 Write-Step "在 $RepoRoot 安装 DSH 引擎依赖"
 Push-Location -LiteralPath $RepoRoot
@@ -172,6 +189,53 @@ if (Test-Path -LiteralPath $patchFile) {
             Write-Host '  [!!] 未探测到 Git Bash，cordis.patch.yml 仍保留 <GIT_BASH_PATH> 占位符。' -ForegroundColor Yellow
             Write-Host '       侧栏终端将不可用；安装 Git for Windows 后重跑 bootstrap 即可自动回填。' -ForegroundColor Yellow
             Write-Host ''
+        }
+    }
+}
+
+# Edge 可执行路径自动回填（2026-12-11 第二轮报告 Bug 2 的根治做法）：
+# cordis.patch.yml 的 chrome-devtools MCP 段带了一条机器相关路径
+#   --executablePath=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe
+# 换机器 / 没装 Edge 时这条要么指向不存在的位置，要么整段该删。上一轮在值里加单引号
+# 反而把引号变成了 argv 的一部分（spawn 拿到 "'C:/...'"，fs.existsSync 为 false），
+# 所以这里不靠猜：按候选清单探测真实存在的位置，命中就回填，全不中就把整条 argv 删掉
+# 并在 YAML 里留下说明，避免"MCP 启动着但一调用就失败"的静默失效。
+function Resolve-EdgeExecutable {
+    $candidates = @(
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
+        (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\Application\msedge.exe')
+    )
+    foreach ($c in $candidates) {
+        if ([string]::IsNullOrWhiteSpace($c)) { continue }
+        if (Test-Path -LiteralPath $c) { return $c }
+    }
+    return $null
+}
+
+if (Test-Path -LiteralPath $patchFile) {
+    $edgeLinePattern = "(?m)^(\s*)- '--executablePath=[^']*'\s*$"
+    $patchEdgeText = Get-Content -LiteralPath $patchFile -Raw -Encoding UTF8
+    if ($patchEdgeText -match $edgeLinePattern) {
+        $edgeExe = Resolve-EdgeExecutable
+        if ($edgeExe) {
+            $edgeYaml = $edgeExe -replace '\\', '/'
+            # 只换值，保留原有缩进与单引号形态（单引号是 YAML 界定符，不在值内）
+            $newText = [regex]::Replace($patchEdgeText, $edgeLinePattern, { param($m) "$($m.Groups[1].Value)- '--executablePath=$edgeYaml'" })
+            if ($newText -ne $patchEdgeText) {
+                Set-Content -LiteralPath $patchFile -Value $newText -Encoding UTF8 -NoNewline
+                Write-Host "  Edge 可执行路径已回填：$edgeYaml" -ForegroundColor Green
+            } else {
+                Write-Host "  Edge 可执行路径已正确（$edgeYaml）。" -ForegroundColor Green
+            }
+        } else {
+            Write-Host ''
+            Write-Host '  [!!] 未探测到 Microsoft Edge，chrome-devtools MCP 的 --executablePath 行已移除。' -ForegroundColor Yellow
+            Write-Host '       mcp__chrome_devtools__* 工具将不可用；安装 Edge 后重跑 bootstrap 会自动回填。' -ForegroundColor Yellow
+            Write-Host '       如需用其它 Chromium 内核浏览器，请手工把该行改成你的浏览器可执行文件路径。' -ForegroundColor Yellow
+            Write-Host ''
+            $newText = [regex]::Replace($patchEdgeText, $edgeLinePattern + "\r?\n?", '')
+            Set-Content -LiteralPath $patchFile -Value $newText -Encoding UTF8 -NoNewline
         }
     }
 }

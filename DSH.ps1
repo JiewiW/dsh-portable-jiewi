@@ -361,12 +361,33 @@ if (-not $NoSelfCheck) {
         # plugins wholesale and wipe the patch, so we re-apply it every launch.
         # This is exactly why the previous fault kept recurring.
         @{ File = 'DSH-fix-session-kit-memory.ps1'; Label = 'session-kit memory-tools disabled (avoid collision with auto-memory)' },
+        # ⚠ ORDER MATTERS (2026-12-11 clean-clone Bug 1): kernel patches MUST run
+        # BEFORE DSH-fix-compaction-settings.ps1.
+        # Reason: both edit the SAME compaction-basic constructor:
+        #   - patch-agent-loop.mjs `p4-breaker-fields` anchors on the pristine text
+        #       this.config = resolveConfig(config);
+        #       if (this.config.auto) this._registerAutomaticCompaction();
+        #     and inserts the breaker fields between them.
+        #   - DSH-fix-compaction-settings.ps1 rewrites that constructor into a
+        #     `Object.defineProperty(this, "config", { get ... })` form, which
+        #     REMOVES the `this.config = resolveConfig(config);` line entirely.
+        # So compaction-settings-first makes the P4 anchor match 0 times →
+        # "ANCHOR DRIFT ... p4-breaker-fields: find matched 0 time(s)" on 5 copies,
+        # and the silent-turn-end breaker silently never lands. This was invisible
+        # on the build machine only because a committed patch ledger short-circuited
+        # it to "already patched"; 78922be moved the ledger out of the repo, so a
+        # clean machine must really apply it and the conflict surfaced.
+        # Ordering kernel-first is proven safe: P4 lands on the pristine anchor, then
+        # the volatile rewrite layers on top, and both markers coexist (p4=True
+        # volatile=True). DSH-fix-kernel-patches.ps1 entry lives further down.
         # Idempotent. Exposes dsh-compaction-basic's tunable knobs in the Settings page:
         # patches the pnpm-store copy's Config schema with .volatile() (wiped by every
         # pnpm install / DSH upgrade) and keeps the dsh-compaction-settings plugin mounted
         # in the profile. Without this, compaction thresholds are hardcoded defaults and
         # the model can hit native forced compaction before the soft prompt is honored.
-        @{ File = 'DSH-fix-compaction-settings.ps1'; Label = 'compaction knobs exposed in Settings (volatile schema + settings plugin)' },
+        # (see the ORDER MATTERS note below — it must come AFTER kernel-patches)
+        # @{ File = 'DSH-fix-compaction-settings.ps1'; ... } MOVED: runs after
+        # DSH-fix-kernel-patches.ps1 below, see the note there.
         # RETIRED 2026-12-07: DSH-fix-session-kit-route-guard.ps1 removed entirely.
         # It existed because the running host was believed to be 0.2.0-rc.2, whose
         # OperatorPeer lacked `principal`, making peer.principal?.kind always
@@ -440,7 +461,27 @@ if (-not $NoSelfCheck) {
         # dsh-session-format* packages no longer exist. pnpm install/upgrade
         # still overwrites node_modules wholesale, so this wrapper still runs
         # every launch.
+        # ⚠ ORDER MATTERS (2026-12-11 clean-clone Bug 1) — this MUST stay ABOVE
+        # DSH-fix-compaction-settings.ps1: patch-agent-loop.mjs `p4-breaker-fields`
+        # anchors on the pristine `this.config = resolveConfig(config);` line of the
+        # compaction-basic constructor, which the volatile rewrite (compaction-settings)
+        # deletes. Kernel-first lets both coexist; the reverse order is permanent
+        # ANCHOR DRIFT on 5 copies and the silent-turn-end breaker never lands.
         @{ File = 'DSH-fix-kernel-patches.ps1'; Label = 'kernel P6 blocked-reason + compaction breaker (prevents silent turn ends)' },
+        # 2026-12-11 第二轮报告 Bug 3：dsh-gitbash-shell 在同一 ready 钩子里并发两个 profile
+        # 写入（terminal 采纳 + global PTC SDK），锁目标同为 <profile>/package.json，而
+        # atomic-write 的 DEFAULT_LOCK_WAIT_MS=2000 且指数退避，约 1.3 秒就耗尽 → 抢输方抛
+        # "timed out waiting for the writer lock"，异常被吞成一行 warning，terminal bundle
+        # 采纳静默失败（cordis.patch.yml 的 mtime 停在 bootstrap 时刻）。
+        # 幂等；上游修好后自动判 UPSTREAM-FIXED 跳过。
+        @{ File = 'DSH-fix-gitbash-shell-lock.ps1'; Label = 'gitbash-shell profile write lock contention (serialise terminal adoption + global PTC)' },
+        # Idempotent. Exposes dsh-compaction-basic's tunable knobs in the Settings page:
+        # patches the pnpm-store copy's Config schema with .volatile() (wiped by every
+        # pnpm install / DSH upgrade) and keeps the dsh-compaction-settings plugin mounted
+        # in the profile. Without this, compaction thresholds are hardcoded defaults and
+        # the model can hit native forced compaction before the soft prompt is honored.
+        # MUST run AFTER DSH-fix-kernel-patches.ps1 (see the ORDER MATTERS note above).
+        @{ File = 'DSH-fix-compaction-settings.ps1'; Label = 'compaction knobs exposed in Settings (volatile schema + settings plugin)' },
         # Idempotent. Two remaining local patches (2026-11-05 trimmed from 9:
         # the 7 derive-watcher ones are already fixed upstream):
         #   a) governor-banner-stdout -- dsh-step-governor's startup banner goes
@@ -500,8 +541,29 @@ if (-not $NoSelfCheck) {
             $isBoolTrue  = ($failedVal -is [bool]) -and $failedVal -eq $true
             $isNonEmptyArr = @($failedVal).Count -gt 0 -and -not ($failedVal -is [bool])
             if ($isBoolTrue) {
-                Write-Host ("  [fail] {0}: anchor '{1}' matched {2} times (expected 1); upstream structure may have changed, file left untouched" -f `
-                    $check.Label, $result.AnchorName, $result.AnchorHits) -ForegroundColor Red
+                # 2026-12-11 第二轮报告 Bug 4：有的修复脚本（如 DSH-fix-kernel-patches.ps1）
+                # 只返回 Failed + Detail，没有 AnchorName/AnchorHits 字段。旧版无条件读这两个
+                # 属性，拼出 "anchor '' matched  times"，锚点名和命中次数都是空的，读者只能猜。
+                # 这里改为：有锚点信息才打锚点，否则把 Detail 打出来（脚本已把
+                # "ANCHOR DRIFT / failures=5" 之类写进 Detail）。
+                $anchorNameProp = $result.PSObject.Properties['AnchorName']
+                $anchorHitsProp = $result.PSObject.Properties['AnchorHits']
+                $anchorName = if ($null -ne $anchorNameProp) { [string]$anchorNameProp.Value } else { '' }
+                $detailProp = $result.PSObject.Properties['Detail']
+                $detailText = if ($null -ne $detailProp) { [string]$detailProp.Value } else { '' }
+                if (-not [string]::IsNullOrWhiteSpace($anchorName)) {
+                    Write-Host ("  [fail] {0}: anchor '{1}' matched {2} times (expected 1); upstream structure may have changed, file left untouched" -f `
+                        $check.Label, $anchorName, $anchorHitsProp.Value) -ForegroundColor Red
+                } elseif (-not [string]::IsNullOrWhiteSpace($detailText)) {
+                    Write-Host ("  [fail] {0}:" -f $check.Label) -ForegroundColor Red
+                    foreach ($line in ($detailText -split "`n")) {
+                        if (-not [string]::IsNullOrWhiteSpace($line)) {
+                            Write-Host ("         {0}" -f $line.TrimEnd()) -ForegroundColor Red
+                        }
+                    }
+                } else {
+                    Write-Host ("  [fail] {0}: 脚本报告失败但未提供锚点或明细（上游结构可能已变化，文件未改动）" -f $check.Label) -ForegroundColor Red
+                }
             } elseif ($isNonEmptyArr) {
                 Write-Host ("  [fail] {0}: {1} items" -f $check.Label, @($failedVal).Count) -ForegroundColor Red
                 foreach ($item in (@($failedVal) | Select-Object -First 5)) {
