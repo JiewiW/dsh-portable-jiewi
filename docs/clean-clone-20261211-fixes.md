@@ -67,44 +67,81 @@
 
 ---
 
-## Bug 3（功能缺失，每次启动必现）profile 写入锁竞争，terminal bundle 采纳永远失败
+## Bug 3（功能缺失，每次启动必现）残缺锁文件永不接管，profile 写入超时
 
 **现象**：干净安装后每次启动稳定出现
 
 ```
-[gitbash-shell] persistent terminal adoption failed: atomic-write: timed out waiting for the writer lock at C:\Users\...\.dsh\profiles\web\package.json.lock
+[gitbash-shell] persistent terminal adoption failed: atomic-write: timed out
+waiting for the writer lock at C:Users....dshprofileswebpackage.json.lock
 ```
 
-**根因**：`dsh-gitbash-shell`（0.55.2）在同一个 ready 钩子里 fire-and-forget 起了**两个** profile 写入，锁目标完全相同 `join(dirname(patchPath), 'package.json')`：
+**⚠ 本节结论已被实测推翻并重写（2026-12-11 第三轮）**
 
-- `src/index.js:1898` persistent terminal 采纳（`adoptTerminalBundlePatch`）；
-- `src/index.js:1940` global PTC SDK 补丁（`adoptGlobalPtcPatch`），注释写着 "Same lock target as the terminal adoption: one serialisation point"。
+上一轮把根因判为"dsh-gitbash-shell 并发两个 profile 写入抢同一把锁、各持锁超过 2000ms"，
+并据此加了串行化 + `waitMs: 10_000` 补丁。用真实组件实测后该判断不成立，补丁已摘除。
 
-`@deepseek-ai/dsh-atomic-write` 0.2.2-rc.5 的 `DEFAULT_LOCK_WAIT_MS = 2_000`（`lib/index.js:164`），`LOCK_RETRY_INITIAL_MS = 20`、`LOCK_RETRY_MAX_MS = 200`，指数退避约 1.3 秒就耗尽；而 terminal 采纳要读文件 + 解析整份 YAML + 渲染 + 原子写。抢输方直接抛 `atomic-write: timed out waiting for the writer lock at <lockPath>`，异常被 `problemLog` 吞成一行 warning。
+**推翻原假设的实测数据**（真实 `@deepseek-ai/dsh-atomic-write` 0.2.2-rc.5 + 真实工件）：
 
-**影响**：`~/.dsh/profiles/web/cordis.patch.yml` 的 mtime 停在 bootstrap 时刻，terminal bundle 采纳一次都没成功（侧栏终端的 Git Bash insert 段没被持久化）。抢占结果看时序，属"时好时坏"的静默失效。
+| 测量项 | 结果 |
+|---|---|
+| `adoptTerminalBundlePatch` 真实单跑 | **93 ms** |
+| `adoptGlobalPtcPatch` 真实单跑 | **63 ms** |
+| 两真实工件真并发 10 轮 × 2 = 20 次 | **失败 0 次，最长 273 ms** |
+| 跨进程 4 个 node 同时抢同一把锁 | **4/4 成功** |
+| 阈值扫描：持锁 300/800/1500 ms | 竞争者成功 |
+| 阈值扫描：持锁 2200/3000 ms | 超时报 `atomic-write: timed out waiting for the writer lock at <lockPath>` |
 
-**上游状态**：`pnpm view dsh-gitbash-shell version --registry=https://registry.npmmirror.com` → 仍是 **0.55.2**，未修。故在配方仓库侧打本地补丁。
+=> 该插件自己只持锁 63-93 ms，**并发本身远不足以触发 2000 ms 超时**。上一轮的"修补前 1 成功
+1 超时 / 修补后 2/2"是用一个**编造的 2.5 秒 workload** 跑出来的，属自证陷阱。
 
-**修复**：新增 `DSH-fix-gitbash-shell-lock.ps1`（挂进自检链 `DSH.ps1:477`，位于 kernel-patches 之后），幂等打两处改动：
+**真实根因**：`withFileLock` 对**无法判定的残留锁永远不接管**。
 
-1. **进程内串行队列** `writeProfilePatchSerialised(patchPath, atomic, update)`：按锁路径 key 排队，同一 profile 的写入严格串行（上游注释说"one serialisation point"，实际只做了跨进程锁，没做进程内排队）。
-2. **显式 `waitMs: 10_000`**：即使仍有跨进程并发（多实例）也排得进去，而不是 2 秒就判超时。
+- `lib/index.js:122` `takeOverExitedLock`：`if (record === void 0 || !holderExited(record)) return false`
+- `lib/index.js:92` `holderExited`：要求记录严格匹配 `/^d+
+$/`、`pid>0 && <=2147483647`、
+  且 `pid !== process.pid`，否则一律 `return false`（永不接管），只能等到 `deadline` 抛
+  `atomic-write: timed out waiting for the writer lock at <lockPath>`。
 
-**验证（精确复现 + 消除）**：用与 atomic-write 一致的语义（wx 建锁、指数退避、超时抛错）写最小复现，持锁 2.5 秒（贴近真实 YAML 解析耗时）：
+实测（真实库）：
 
-```
-修补前（并发、默认 2000ms）: fulfilled=1 rejected=1
-   reason: atomic-write: timed out waiting for the writer lock at ...package.json.lock
-修补后（进程内队列 + waitMs 10000）: fulfilled=2 rejected=0
-```
+| 残留锁内容 | 结果 | 耗时 | 锁是否残留 |
+|---|---|---|---|
+| 无锁（基线） | 成功 | 2 ms | 否 |
+| **空文件** | **超时** | 2108 ms | **是** |
+| **非数字内容** | **超时** | 2115 ms | **是** |
+| **记录当前进程自身 PID** | **超时** | 2118 ms | **是** |
+| 记录 PID 1 | 成功 | 3 ms | 否 |
+| 已退出 PID 999999 | 成功（被接管） | 5 ms | 否 |
 
-**补丁安全性**：
-- 三处锚点在 0.55.2 上各唯一命中 1 次（已在副本上实测）；
-- 写入后自动 `node --check`，失败立即从备份还原；
-- 幂等：二次执行判 `APPLIED` 跳过；
-- 上游修好后自动判 `UPSTREAM-FIXED` 跳过（检测源码已含 `waitMs: 10_000`）；
-- 回滚：`-Restore` 从 `.dsh-orig-gitbashlock` 还原。
+=> 空文件 / 非数字 / PID 复用 这三种残缺锁，**每次启动都稳定超时且不自愈**，与报告
+"每次启动必现"完全吻合。
+
+**干净机器上残缺锁的来源**：生产中断（Ctrl+C、进程被杀、`bootstrap.ps1:42` 的
+`='Stop'` 抛错退出）时，`withFileLock` 的 `finally { await rm(lockPath) }`
+没机会执行。而原有 `DSH-fix-stale-locks.ps1` 只认 auto-memory 的 JSON 双键格式
+`{pid:N,host:...}`，`atomic-write` 的纯 `<pid>
+` 文本**完全不在清理范围内**。
+
+**修复**：扩展 `DSH-fix-stale-locks.ps1` 认识 `atomic-write` 的 `<pid>` 锁格式，并把它上移到
+自检链**最前面**（紧跟 encoding 修复之后），因为后面的 `profile-node-modules` 会跑
+`pnpm install` 写 `package.json`，先被残缺锁挡住会超时失败并让整条链误判"环境损坏"。
+
+清理判据（宁可漏过，绝不错杀）：
+
+- 记录能解析出 pid 且该 pid 仍存活 → **保留**（真锁，动了会破坏互斥）
+- 记录能解析出 pid 但 pid 已不存在 → 删除（库本身也会接管）
+- 记录无法解析（空 / 非数字 / pid 越界）→ 只有 mtime 超过 `=60` 秒才删
+  （无法证明持有者已死，用时间兜底；60 秒远大于"wx 建文件→写入 pid"的毫秒级窗口）
+- `<lockPath>.takeover-<hash>` 认领文件 → 同样按 mtime 兜底清理
+
+**验证**：
+
+- 14 个用例矩阵 **PASS=14 FAIL=0**：空/非数字 × 老(120s)/新(5s)、存活 pid、已死 pid、
+  pid=0、pid 越界、auto-memory 死锁/存活/他机、takeover 残留、acquire 门 老/新；
+  关键的 KEEP 用例（存活 pid、新锁、他机锁）**零误删**。
+- 闭环验证（真实 `atomic-write` 库）：空内容清理前超时 **2108 ms** → 清理后 **1 ms**；
+  非数字清理前超时 **2115 ms** → 清理后 **1 ms**；存活进程持锁在清理后**仍存在**。
 
 ---
 
@@ -134,15 +171,17 @@
 
 | 项 | 结果 |
 |---|---|
-| `bootstrap.ps1` / `DSH.ps1` / `DSH-fix-gitbash-shell-lock.ps1` PS5.1 语法 | errors=0 |
+| `bootstrap.ps1` / `DSH.ps1` / `DSH-fix-stale-locks.ps1` PS5.1 语法 | errors=0 |
 | 三个 `.ps1` 的 UTF-8 BOM | 均 `efbbbf` |
 | `tools/patch-agent-loop.mjs` `node --check` | 通过 |
 | `pnpm-workspace.yaml` / `profile/cordis.patch.yml` YAML 解析 | OK |
 | Edge argv 无引号 + `fs.existsSync` | true |
 | Edge 探测回填端到端（本机） | 命中 `Program Files (x86)` 并幂等判定 |
 | P4 变体锚点自愈（两态片段） | pristine→主锚点；volatile→变体自愈，两标记共存 |
-| 锁竞争最小复现 | 修补前 1 成功 1 超时；修补后 2/2 成功 |
-| 锁竞争补丁脚本（副本实测） | 三锚点唯一命中、`node --check` 通过、二次执行幂等、`-Status` 正确 |
-| 真实 profile `-Status` | `PENDING`（未在本机运行中的 profile 上改动） |
+| 锁清理脚本 14 用例矩阵 | PASS=14 FAIL=0（含存活 pid / 新锁 / 他机锁 零误删） |
+| 锁清理闭环（真实 atomic-write 库） | 空内容 2108ms→1ms；非数字 2115ms→1ms；活锁保留 |
+| P4 顺序因果（真实上游原件 + 真实脚本） | volatile-first 走变体自愈 `failures=0`；pristine 走主锚点 `failures=0` |
 
-> 本次**未做新机器端到端干净 clone 复跑**。锁竞争补丁只在本机 profile 的**副本**上验证，未改动正在运行的 profile —— 补丁会在下次启动时由自检链自动应用。端到端复现仍按 `docs/clean-clone-20261211.md` 的复现清单执行。
+> 本次**未做新机器端到端干净 clone 复跑**。锁清理脚本只在本机临时目录的真实锁形态上验证，未改动正在运行的 profile；下一次启动时自检链会先跑它再跑其余修复。
+>
+> **第三轮更正（2026-12-11）**：原 `DSH-fix-gitbash-shell-lock.ps1` 及本节"锁竞争"相关表述建立在已被实测推翻的根因上（真实工件仅持锁 63-93 ms，20 次真并发 0 失败），该脚本已删除、自检链条目已摘除，改为链首的 `DSH-fix-stale-locks.ps1` 清理残缺锁。完整实测数据见 `docs/clean-clone-20261211-rootcause.md`。

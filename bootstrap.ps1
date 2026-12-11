@@ -67,9 +67,13 @@ if ($nodeVersion -notmatch '^v24\.') {
 # 的语义。pnpm 9 不认这个字段，会把所有 postinstall 全都跑一遍 —— 实测 9.15.4 上第 1 步
 # 耗时 14m42s（含 node-pty 拷 conpty.dll），网络差或脚本挂死时可能十几分钟卡住。
 # 这里只警告不阻断：pnpm 9 仍能装成功，强行中止反而挡住可用环境。
-$pnpmVersionLine = (& pnpm --version) 2>$null
+$pnpmVersionLine = [string]((& pnpm --version) 2>$null)
+# 2026-12-11 第三轮：原正则 '^(\d+)\.' 不匹配带前导空白的输出（如 " 9.15.4"），
+# 一旦命中不了就静默走"未知版本"分支、完全跳过下面这段警告，用户得不到任何提示。
+# 先 Trim() 再匹配，并容忍 v 前缀（`pnpm --version` 本身不带 v，但某些包装脚本会加）。
+$pnpmVersionLine = $pnpmVersionLine.Trim()
 $pnpmMajor = $null
-if ($pnpmVersionLine -match '^(\d+)\.') { $pnpmMajor = [int]$Matches[1] }
+if ($pnpmVersionLine -match '^v?(\d+)\.') { $pnpmMajor = [int]$Matches[1] }
 if ($null -ne $pnpmMajor -and $pnpmMajor -lt 10) {
     Write-Host "  [!!] 检测到 pnpm $pnpmVersionLine（主版本 < 10）。" -ForegroundColor Yellow
     Write-Host '       pnpm-workspace.yaml 的 allowBuilds 白名单只在 pnpm 10+ 生效，' -ForegroundColor Yellow

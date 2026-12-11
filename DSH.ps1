@@ -352,6 +352,11 @@ if (-not $NoSelfCheck) {
         # .ps1 unparsable under PS5.1 (the second U+FEFF breaks <# / param), so any
         # script checked before this one would fail to even load. Idempotent.
         @{ File = 'DSH-fix-plugin-script-encoding.ps1'; Label = 'plugin .ps1 UTF-8 BOM repair' },
+        # 锁残骸清理必须排在所有"会写 profile / node_modules"的修复脚本之前：下面的
+        # profile-node-modules 会跑 pnpm install（写 package.json），若先被残缺锁挡住会
+        # 超时失败，进而让整条自检链误判"环境损坏"。本脚本只删死锁/残缺锁，活 pid 一律
+        # 保留，且 node_modules 不存在时也能空跑（幂等、零副作用）。
+        @{ File = 'DSH-fix-stale-locks.ps1'; Label = 'stale lock cleanup: auto-memory config-lock + atomic-write <pid> residue' },
         # MUST be first among the fix scripts -- all subsequent fix scripts
         # (shadowed-deps, session-kit-memory, etc.) depend on profile node_modules
         # already existing.
@@ -423,17 +428,8 @@ if (-not $NoSelfCheck) {
         # Lexical error #14 loop mechanism no longer exists and the old anchor
         # cannot match. Keep patch-claim-split-tail-style.ps1 for old installs,
         # but do not run it here (it would only report anchor drift).
-        # Idempotent: zero change when no debris. Cleans dsh-auto-memory
-        # config-lock.js lock leftovers: .lock.acquire is a "grab gate" that
-        # normally lives only milliseconds and has no deadlock reclaimer
-        # upstream. A force-killed process leaves the gate file behind ->
-        # tryAcquire EEXIST -> every config read/write waits 10 s and throws
-        # config-lock-timeout -> fills the browser's 6 per-origin connections ->
-        # side-coder file list, model switch, reasoning level, plugin page all
-        # queue for tens of seconds. Running this at preflight (after the old
-        # instance is gone) also races against "the old instance exiting and
-        # leaving the gate file" edge cases.
-        @{ File = 'DSH-fix-stale-locks.ps1'; Label = 'auto-memory stale lock cleanup (residue causes 10 s stalls and side-coder failure)' },
+        # （锁残骸清理脚本已上移到自检链最前面，见 DSH-fix-plugin-script-encoding.ps1
+        # 之后那条：它必须在 profile-node-modules 跑 pnpm install 之前先清锁。）
         # Idempotent. Fixes two independent bugs in dsh-agent-loop kernel +
         # adds production-grade TypeError stack logging to disk.
         # Bug A: abortedCancelCause() -- switch(cause.kind) throws TypeError
@@ -468,13 +464,20 @@ if (-not $NoSelfCheck) {
         # deletes. Kernel-first lets both coexist; the reverse order is permanent
         # ANCHOR DRIFT on 5 copies and the silent-turn-end breaker never lands.
         @{ File = 'DSH-fix-kernel-patches.ps1'; Label = 'kernel P6 blocked-reason + compaction breaker (prevents silent turn ends)' },
-        # 2026-12-11 第二轮报告 Bug 3：dsh-gitbash-shell 在同一 ready 钩子里并发两个 profile
-        # 写入（terminal 采纳 + global PTC SDK），锁目标同为 <profile>/package.json，而
-        # atomic-write 的 DEFAULT_LOCK_WAIT_MS=2000 且指数退避，约 1.3 秒就耗尽 → 抢输方抛
-        # "timed out waiting for the writer lock"，异常被吞成一行 warning，terminal bundle
-        # 采纳静默失败（cordis.patch.yml 的 mtime 停在 bootstrap 时刻）。
-        # 幂等；上游修好后自动判 UPSTREAM-FIXED 跳过。
-        @{ File = 'DSH-fix-gitbash-shell-lock.ps1'; Label = 'gitbash-shell profile write lock contention (serialise terminal adoption + global PTC)' },
+        # ⚠ 2026-12-11 第二轮报告 Bug 3 曾在此挂 DSH-fix-gitbash-shell-lock.ps1，该补丁
+        # 已【摘除】—— 它的根因判断被实测推翻，勿再重犯。原判断是"dsh-gitbash-shell 并发
+        # 两个 profile 写入（terminal 采纳 + global PTC SDK）抢同一把 <profile>/package.json.lock、
+        # 各持锁 >2000ms 导致抢输方超时"。用真实 @deepseek-ai/dsh-atomic-write 0.2.2-rc.5 与
+        # 真实工件实测：adoptTerminalBundlePatch 单跑 93ms、adoptGlobalPtcPatch 单跑 63ms、
+        # 两者真并发 10 轮 × 2 = 20 次失败 0 次（最长 273ms）、跨进程 4 个 node 抢锁 4/4 成功
+        # —— 该插件自己只持锁 63-93ms，【并发本身根本不构成 2000ms 超时】。
+        # 真因是【残缺锁文件永不接管】：atomic-write 的 holderExited（lib/index.js:92）要求
+        # 记录严格匹配 /^\d+\n$/、pid>0 且 != 自身进程，否则 takeOverExitedLock（:122）恒
+        # return false => 空文件 / 非数字 / pid 复用 三种残骸每次启动稳定超时（实测
+        # 2108-2118ms）且不自愈。对症修法是清理这类残骸，已并入链首的
+        # DSH-fix-stale-locks.ps1；不要再往 gitbash-shell 源码里打串行化补丁
+        # （既不对症，又会随 pnpm install 被覆盖、需每次启动重打）。
+        # 详见 docs/clean-clone-20261211-rootcause.md。
         # Idempotent. Exposes dsh-compaction-basic's tunable knobs in the Settings page:
         # patches the pnpm-store copy's Config schema with .volatile() (wiped by every
         # pnpm install / DSH upgrade) and keeps the dsh-compaction-settings plugin mounted
