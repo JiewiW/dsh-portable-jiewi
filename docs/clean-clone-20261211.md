@@ -77,7 +77,7 @@
 
 **修复建议**：把 `DSH-fix-kernel-patches.ps1` 在自检清单里提到 `DSH-fix-compaction-settings.ps1` **之前**（P4 先占住构造函数的原始锚点，volatile 改写在其后叠加，两者可共存，上面的实验已证明）。另外建议给 `p4-breaker-fields` 加一个"已含 volatile 块"的变体锚点，让顺序错了也能自愈，而不是把整组 5 个目标判失败后只留一条日志。
 
-注意这不是"第一次启动偶发"：第二次、第三次启动同样失败（volatile 标记已在，脚本判 `already`，P4 仍然 DRIFT）。不手工还原 + 换序，它会一直红。
+注意这不是"第一次启动偶发"：volatile 标记一旦写进去，`DSH-fix-compaction-settings.ps1` 后续会判 `already` 直接跳过，而 P4 每次启动仍会 DRIFT —— 不手工还原 + 换序，它会一直红（本机是手工还原 pristine 并按新顺序重跑后才转绿的）。
 
 ---
 
@@ -133,7 +133,7 @@ fs.existsSync("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")   
 
 两个 `run()` 都是 fire-and-forget，同时抢同一把文件锁，`@deepseek-ai/dsh-atomic-write` 的默认等待时间短，抢输的那个直接 `timed out`，异常被 `problemLog` 吞成一行警告。
 
-**影响**：`~/.dsh/profiles/web/cordis.patch.yml` 的 `LastWriteTime` 停在 bootstrap 时刻（11:54），两次启动都没写进去 —— 说明 terminal bundle 采纳**一次都没成功**，侧栏终端的 Git Bash insert 段没被持久化。抢占结果看时序，属于"时好时坏"的静默失效。
+**影响**：`~/.dsh/profiles/web/cordis.patch.yml` 的 `LastWriteTime` 停在 bootstrap 时刻（10:54），两次启动都没写进去 —— 说明 terminal bundle 采纳**一次都没成功**，侧栏终端的 Git Bash insert 段没被持久化。抢占结果看时序，属于"时好时坏"的静默失效。
 
 **修复**：插件内部串行化（一个模块级 promise 队列，或两个写入共用同一个 `withFileLock` 调用），不要两个并发；或把锁超时调大 + 重试。判定标准很简单：启动日志不该出现这行，且 `cordis.patch.yml` 的 mtime 应在启动后更新一次。
 
