@@ -63,7 +63,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 | `tools/patch-*.mjs`、`tools/patches/`、`tools/patch-kernel-kind-guards.ps1` | 补丁事实源与期望 SHA256；后者被自检链直接调用 |
 | `profile/` | web profile 的清单、patch 与锁文件（部署到 `~/.dsh/profiles/web`） |
 | `profile/pnpm-workspace.yaml` | profile 的 pnpm 工作区设置：`nodeLinker: hoisted`、`autoInstallPeers: false`、原生构建白名单、**github 依赖的 `allowBuilds` 仓库形式授权**、以及 `minimumReleaseAgeExclude` 发布年龄豁免。**必须随配方一起部署**，否则 git 依赖的构建脚本会被 pnpm 拦下（`ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`） |
-| `skills/` | 29 个自研/整理技能目录（部署到 `~/.dsh/skills`；均已参数化脱敏） |
+| `skills/` | 13 个自研/整理技能目录（部署到 `~/.dsh/skills`；均已参数化脱敏） |
 | `docs/` | 差异报告与迁移/故障记录 |
 
 ## 安全说明

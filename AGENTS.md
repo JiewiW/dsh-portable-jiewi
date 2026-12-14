@@ -39,8 +39,8 @@
 **0.7 命令涉及等待时，一律优先用 `D:\dsh\tools\poll-wait.ps1`**（单轮硬编码 10 秒、逐轮打印增长量、连续 2 轮零增长返回 STALLED）。
 - 违反后果：手拼长等待必然重演盲等。
 
-**0.8 本条判定责任在模型自身，不以"用户没催"为豁免。** 详版方法论（规则 W1–W5、合规/违规对照、换法清单、自查清单）见技能 `no-blind-wait-polling`；命令涉及等待时先加载该技能，触发口径与 1A 表第 2 行一致（含等待才触发，普通即返命令不触发）。
-- 本条同时以最高频方式注入：用户级记忆（本文件）+ 技能 `no-blind-wait-polling` 双通道生效；命令等待一律走 `D:\dsh\tools\poll-wait.ps1`。
+**0.8 本条判定责任在模型自身，不以"用户没催"为豁免。** 命令涉及等待时，先用 `D:\dsh\tools\poll-wait.ps1` 承载等待（单轮 10 秒、逐轮打印增长量、连续 2 轮零增长即判 STALLED 并换法）；触发口径为「含等待才触发，普通即返命令不触发」。
+- 本条同时以最高频方式注入：用户级记忆（本文件）；命令等待一律走 `D:\dsh\tools\poll-wait.ps1`。
 
 ### 0.C DSH服务唤起纪律
 
@@ -64,19 +64,12 @@
 
 | 🔴 触发场景（命中任一即调） | 必须先加载的技能 | 豁免与边界说明 |
 |---|---|---|
-| MATLAB 代码编写/修改/重构/审查（任何 .m 函数/脚本/配平/控制分配/残差/气动查表/线性化/parfor） | `matlab-code-writing` | 无。纯语法报错定位用 `matlab-code-error-diagnosis`，性能调优用 `matlab-performance-optimizer`，但只要产出或修改 .m 代码，仍以本条为前置 |
-| 任何命令执行中包含等待（`timeout_ms` 参数、`Start-Sleep`、后台任务轮询、下载/安装/构建/测试/服务启动） | `no-blind-wait-polling` | 无。第 0 节规则已明确，本条补技能名锚点 |
+| MATLAB 代码编写/修改/重构/审查（任何 .m 函数/脚本/配平/控制分配/残差/气动查表/线性化/parfor） | `matlab-code-writing` | 无。纯语法报错定位用 `matlab-code-error-diagnosis`，但只要产出或修改 .m 代码，仍以本条为前置 |
 | 重构/验证数值计算程序时出现"测试自我繁殖、越测问题越多、主任务迟迟没进展"迹象 | `test-spiral-guard` | 技能只负责量化现状和暴露决策点，不替模型决定停止或继续；禁止以"再测一轮就放心了"为由持续自证、无限加测试 |
 | 写或修改 SKILL.md、技能正文、规范文档、自查清单 | `skill-authoring` | 无。正文写入前必须先输出该技能自身规定的覆盖矩阵 |
 | 排查系统报 sandbox access denied 但路径本应可读的异常 | `diagnose-windows-sandbox-acl` | 无。预期内的 confinement 拒绝（如禁止写 node_modules）不用调 |
 | 清理/破坏性命令（杀测试进程、删测试文件）返回 -1 或 [exit code 1] 且 stdout 为空 | `cleanup-exit-code-forensics` | 无。"命令没报错"不等于成功，空输出必须先读报告文件 |
-| 排查任何含"插件不生效、补丁没反应、加载了没用、无日志输出"症状 | `plugin-patch-callsite-diagnosis` | 无 |
-| 任何涉及 Windows PowerShell 脚本编写/修改/执行（含日志落盘、CSV 导出、BOM 编码） | `powershell-scripting-standards` | 无。PS 5.1 默认 UTF-16LE 会被判 binary，必须显式 `-Encoding utf8` |
-| 安装/升级/重装 DSH 插件或 profile 依赖（npm 包、`github:` 规格、本地 `file:` 依赖）；含「改 package.json 依赖规格」「改 pnpm-lock.yaml 钉版本/commit」「在 web profile 跑 pnpm install」「怕冲垮 3080」四类触发面 | `dsh-plugin-install-isolated-profile` | 无。全新装包用隔离 profile + 3099 端口验收；**不走隔离、直接改 web profile manifest/lockfile 的「钉版本重装」同样命中本条**（2026-10-26 cot-anchor 事故即漏此面），须先跑 PI-R1 端口守卫与 PI-R19～R21 |
 | DSH 插件开发（写 lib/client.js 或 lib/host.js、改 cordis.patch.yml、挂载/卸载插件） | `dsh-plugin-dev-hardrules` | 无。两种半边模块格式、注入方式、peerDependencies 契约必须逐条核对 |
-| DSH 启动报 listen EADDRINUSE 127.0.0.1:3080 或 2 required plugins did not activate | `dsh-startup-eaddrinuse-orphan` | 无。孤儿进程占端口、插件级联 pending |
-| 任何涉及 Git ↔ GitHub 同步（新仓库 init 后首次 push、系统代理 127.0.0.1:10808 下操作） | `github-git-sync-hardrules` | 无。Git 不继承系统代理，必须显式 `git config --global http.proxy` |
-| 需要从 DSH 会话持久化日志导出完整对话原文、分析轨迹/思考链 | `dsh-session-log-extract` | 无 |
 | 工具调用涉及路径/文件存在性断言、glob/grep 返回 0 结果、写已存在文件、解析 JSONL/结构化日志、基于记忆路径做搜索 | `tool-prereq-verify` | 无。任何路径断言先 Test-Path 现场核验；0 结果先查前提再换工具；写已存在文件先 read；JSONL 逐行 parse 不用正则 |
 | **中文成稿的编辑类动作**（按动作穷举，命中任一即调）：①改写/润色/审稿/编辑改稿/校对中文草稿；②去 AI 味、降 AI 味、去模板感、去套话、减少营销腔、改得像人写的；③诊断「为什么像 AI 写的」「哪里像模板」，含「先诊断不改写」「只标问题不改写」；④提升文采、增加人味、更有力量但不鸡汤、准但发扁、标题/金句/宣言/记忆点；⑤风格校准、前后对比、示例对照。内容形态含公众号、小红书、即刻短帖、报告、提案、课程稿、产品文案、编辑稿、随笔、日常中文表达 | `zh-humanizer-literary` | 只要求「说人话／说白一点／别用黑话／平实直白」，或只是约束**自身回复**语气 → 用 `shuorenhua`；本条针对**中文成稿的编辑与文采增强**。纯技术性文本的事实修订（代码注释、commit message、API 说明、日志文案）不命中。技能位置 `~/.dsh/skills/zh-humanizer-literary/SKILL.md`，按需读 references 四件 |
 
