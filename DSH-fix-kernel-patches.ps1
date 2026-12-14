@@ -40,8 +40,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# $PSScriptRoot 在 PS 5.1 + `powershell -File` 下的 param 默认值里为空，body 里回落。
+# 2026-12-07: $PSScriptRoot is empty inside a param default under PS 5.1 + `powershell -File`,
+# so the repo root is resolved here instead of hardcoding a machine-specific path.
+# These scripts live at <DshRoot>, so $PSScriptRoot is the root itself.
 if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
+
+# 补丁器优先用被测内核根目录自带的 tools\；内核装在别处（如 0.3.x 试跑目录）没有
+# tools\ 时回退到启动器所在目录的 tools\。补丁器自己按 cwd（= DshRoot）定位内核文件。
+$toolDir = Join-Path $DshRoot 'tools'
+if (-not (Test-Path (Join-Path $toolDir 'patch-agent-loop.mjs'))) {
+    $toolDir = Join-Path $PSScriptRoot 'tools'
+}
 
 function Invoke-PatchStep {
     param(
@@ -96,23 +105,15 @@ function Invoke-PatchStep {
 $steps = @()
 
 $steps += Invoke-PatchStep -Label '内核 P4 补丁（agent-loop/compaction/tools）' -Arguments @(
-    (Join-Path $DshRoot 'tools\patch-agent-loop.mjs'), 'apply', '--yes'
+    (Join-Path $toolDir 'patch-agent-loop.mjs'), 'apply', '--yes'
 )
 
-# 「生成中途截停 soft-cut 端口」：上游自 0.1.5-rc.3 起移除 agent/soft-cut 钩子，
-# 0.2.2 内核同样没有该能力；patch-softcut-port-022.mjs 随配方入库，负责把已验证
-# 的软切机构幂等移植回 0.2.2 内核（dsh-cot-anchor 的打转打断依赖它）。工具缺失
-# 时记一条跳过而不是失败——避免旧配方或工具未落盘时把整条自检打红。
-$softcutPortTool = Join-Path $DshRoot 'tools\patch-softcut-port-022.mjs'
-if (Test-Path -LiteralPath $softcutPortTool) {
-    $steps += Invoke-PatchStep -Label '生成中途截停 soft-cut 端口（0.2.2）' -Arguments @(
-        $softcutPortTool, 'apply', '--yes'
-    )
-} else {
-    Write-Host "  [skip] 生成中途截停 soft-cut 端口：工具未随配方入库（$softcutPortTool）；dsh-cot-anchor 打断能力将失效" -ForegroundColor DarkYellow
-}
+$steps += Invoke-PatchStep -Label '生成中途截停 soft-cut 端口（0.2.2 / 0.3.x）' -Arguments @(
+    (Join-Path $toolDir 'patch-softcut-port-022.mjs'), 'apply', '--yes'
+)
+
 $steps += Invoke-PatchStep -Label '会话格式未知事件放行（记忆中枢加载）' -Arguments @(
-    (Join-Path $DshRoot 'tools\patch-session-format-unknown-events.mjs')
+    (Join-Path $toolDir 'patch-session-format-unknown-events.mjs')
 )
 
 $allFixed = @()

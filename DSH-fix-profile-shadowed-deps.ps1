@@ -46,6 +46,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# 2026-12-07: $PSScriptRoot is empty inside a param default under PS 5.1 + `powershell -File`,
+# so the repo root is resolved here instead of hardcoding a machine-specific path.
+# These scripts live at <DshRoot>, so $PSScriptRoot is the root itself.
 if ([string]::IsNullOrWhiteSpace($DshRoot)) { $DshRoot = $PSScriptRoot }
 
 if ([string]::IsNullOrWhiteSpace($ProfilesRoot)) {
@@ -118,24 +121,6 @@ function Test-CopyIsSubset {
         if ($h1 -ne $h2) { return $false }
     }
     return $true
-}
-
-# 解析安装树里某个 @deepseek-ai/<pkg> 的权威副本路径，兼容两种布局：
-#   ① hoisted（打包机 <DSH_ROOT>）：<DshRoot>\node_modules\@deepseek-ai\<pkg> 直接存在；
-#   ② 精简布局（新机 0.2.2）：安装树只暴露 dsh，核心包实体在 .pnpm 内容寻址目录里，
-#      glob 找 @deepseek-ai+<pkg>@*\node_modules\@deepseek-ai\<pkg> 取最新版本。
-# 找不到返回 $null，调用方按"目标缺失"跳过而不是静默建坏链。
-function Resolve-InstalledScope {
-    param([string]$DshRoot, [string]$Pkg)
-    $direct = Join-Path $DshRoot ("node_modules\@deepseek-ai\" + $Pkg)
-    if (Test-Path -LiteralPath $direct) { return $direct }
-    $pnpmRoot = Join-Path $DshRoot 'node_modules\.pnpm'
-    if (-not (Test-Path -LiteralPath $pnpmRoot)) { return $null }
-    $pattern = Join-Path $pnpmRoot ("@deepseek-ai+" + $Pkg + "@*\node_modules\@deepseek-ai\" + $Pkg)
-    $hits = @(Get-Item -Path $pattern -ErrorAction SilentlyContinue | Where-Object { $_.PSIsContainer })
-    if ($hits.Count -eq 0) { return $null }
-    $best = $hits | Sort-Object { $_.FullName } -Descending | Select-Object -First 1
-    return $best.FullName
 }
 
 function Get-PackageName {
@@ -215,11 +200,11 @@ if (Test-Path -LiteralPath $ProfilesRoot) {
         if (Test-Path -LiteralPath $scopeDir) {
             foreach ($pkg in $CorePackages) {
                 $linkPath = Join-Path $scopeDir $pkg
-                $tgtPath  = Resolve-InstalledScope -DshRoot $DshRoot -Pkg $pkg
+                $tgtPath  = Join-Path $installScope $pkg
                 $label    = "$($profile.Name)@deepseek-ai/$pkg"
 
-                if ([string]::IsNullOrWhiteSpace($tgtPath) -or -not (Test-Path -LiteralPath $tgtPath)) {
-                    $skipped += "$label（hoisted 与 .pnpm 树里都找不到 $pkg 的权威副本）"
+                if (-not (Test-Path -LiteralPath $tgtPath)) {
+                    $skipped += "$label（安装树里没有 $tgtPath）"
                     continue
                 }
 
@@ -269,7 +254,7 @@ if (Test-Path -LiteralPath $ProfilesRoot) {
                 continue
             }
             if ([string]::IsNullOrWhiteSpace($resolved.DevRoot)) {
-                continue   # 没有对应开发源（如 dsh-session-kit），保持原样
+                continue   # 没有对应开发源（如部分第三方插件），保持原样
             }
 
             $devRoot  = $resolved.DevRoot

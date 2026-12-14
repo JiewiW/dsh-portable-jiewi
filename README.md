@@ -2,7 +2,7 @@
 
 本机定制 DSH 的可复现配方。**私有仓库**——只提交配置、补丁源和引导脚本，不提交任何依赖包体、会话数据或凭据。
 
-> **分支说明（2026-11-27 起）**：`main` 承载当前 `0.2.2-rc.5` 配方；`0.2.0-rc2` 分支冻结保存旧 rc2 配方，仅供旧机器回退。两个分支不兼容，切换前请确认目标机器的 DSH 引擎版本。
+> **分支说明（2026-12-14 起）**：`main` 承载当前 `0.3.0-rc.1` 配方（内核 0.3.0-rc.1 + 插件全量对齐最新）；`0.2.2-rc.5` 的旧配方冻结在 tag `recipe-0.2.2-rc.5-20261213`，`0.2.0-rc2` 分支保存更旧的 rc2 配方，均仅供旧机器回退。不同内核的配方不兼容，切换前请确认目标机器的 DSH 引擎版本。
 
 clone `main` 后在另一台 Windows 机器上跑一条命令，即可重建与当前主环境一致的 DSH（Windows + PowerShell + Node.js v24.x + pnpm + Git）。前置工具需自行安装，另有 3 处账号 ID 占位符需回填（见第 4 步）。
 
@@ -16,9 +16,10 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 
 `bootstrap.ps1` 会自动完成：
 
-1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.2.2-rc.5` + `node-pty`）；
+1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.3.0-rc.1` + `node-pty`）；
 2. 把 `profile/` 的配置同步到 `~/.dsh/profiles/web`（不动已有 node_modules 与会话数据）；
 3. 把 `skills/` 里的技能目录同步到 `~/.dsh/skills`（只覆盖仓库带来的同名技能，目标机其余技能保留；技能已参数化脱敏，不含打包机路径/邮箱/账号）；
+3b. 把仓库根 `AGENTS.md`（用户级强制规则，技能表的触发映射写在里面）部署到 `~/.dsh/AGENTS.md`，覆盖前自动备份；
 4. 在该 profile 内 `pnpm install`，按锁文件安装全部插件；
 5. 调用 `DSH.ps1` 的自检链，自动重打所有内核/插件补丁——**补丁零手工操作**。
 

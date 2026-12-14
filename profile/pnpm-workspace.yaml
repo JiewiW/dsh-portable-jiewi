@@ -22,31 +22,16 @@ allowBuilds:
   '@deepseek-ai/dsh-subprocess-local': true
   '@google/genai': true
   koffi: true
+  dsh-sidebar-qa@https://codeload.github.com/ChenRuoT/dsh-sidebar-qa/tar.gz/51e151f854ae6ea2db07e49a0f26d878dca05ce1: true
   cloudflared: false
   cpu-features: false
   ssh2: false
   onnxruntime-node: true
   sharp: true
-  # ---- git 依赖授权（codeload tarball 形式，含 #SHA）----
-  # 与 lock 里的形态严格一致：lock 用 codeload tar.gz+SHA，授权条目也必须带同一个 SHA，
-  # 否则 pnpm 认不出授权、报 ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED。
-  # repin 时这两处必须同步改（bootstrap/repin 脚本负责）。
-  'billion-context@https://codeload.github.com/JiewiW/billion-context/tar.gz/f5f5b231c18b50d601587714c5fa180508a08403': true
-  'dsh-compaction-settings@https://codeload.github.com/JiewiW/dsh-compaction-settings/tar.gz/6b4d76140399044cf70c7132d4181b35ce207fed': true
-  'dsh-doc-review@https://codeload.github.com/JiewiW/dsh-doc-review/tar.gz/fed2b0542c9637b94ad862ab118991bb6593a3da': true
-  'dsh-injection-tune@https://codeload.github.com/JiewiW/dsh-injection-tune/tar.gz/9cf698b7061ef20405e951e7a245eff35494ba5d': true
-  'dsh-naonao@https://codeload.github.com/JiewiW/dsh-naonao/tar.gz/fa202461b3688842c6ab7973d03f82e35099256a': true
-  'dsh-sampling-sliders@https://codeload.github.com/JiewiW/dsh-sampling-sliders/tar.gz/2a7b54e9f5c59ac1f6340270ed6c7e55c252cda8': true
-  'dsh-session-window@https://codeload.github.com/JiewiW/dsh-session-window/tar.gz/920f9b2d097c02c1bc7c117ed6e1e534862b05e1': true
-  'dsh-side-coder@https://codeload.github.com/JiewiW/dsh-side-coder/tar.gz/3070b39b99d190c8d3532836f3233931f13a9a66': true
-  'dsh-skill-quality-gate@https://codeload.github.com/JiewiW/dsh-skill-quality-gate/tar.gz/15a42e2179a5978c6eb7d55d41af1921a97543f3': true
-  'dsh-subtodo-trace@https://codeload.github.com/JiewiW/dsh-subtodo-trace/tar.gz/c0b4ed4d44564e73d2bb0d2bb78f5af8499e488d': true
-  'dsh-token-badges@https://codeload.github.com/JiewiW/dsh-token-badges/tar.gz/b45ada6f26baf5e799914f99ba716ea4b61f8e89': true
 minimumReleaseAgeExclude:
   - '@liustack/modlens@3.18.3 || 3.24.1'
   - dshmarket@1.46.1
   - nan@2.29.0
-  - '@a9i5k4/dsh-auto-memory@3.0.0 || 3.2.14 || 3.4.8'
   - '@linxin666/dsh-client-ui-community-plugins@0.3.23 || 0.4.5'
   - '@linxin666/dsh-client-ui-git-graph@0.3.23 || 0.4.5'
   - '@linxin666/dsh-client-ui-market@0.3.23 || 0.4.5'
@@ -66,23 +51,46 @@ minimumReleaseAgeExclude:
   - '@linxin666/dsh-ssh@0.3.23 || 0.4.5'
   - '@linxin666/dsh-tool-describe-image@0.3.23'
   - '@linxin666/dsh-usage@0.3.23 || 0.4.5'
-  - dsh-session-kit@3.1.0 || 5.0.0 || 5.0.1 || 7.0.0
-  - '@earendil-works/pi-ai@1.0.4'
-  - '@earendil-works/pi-telemetry@1.0.4'
+  - '@linxin666/dsh-web-all@0.3.23 || 0.4.5'
+  - '@earendil-works/pi-ai@1.0.4 || 1.10.0'
+  - '@earendil-works/pi-telemetry@1.0.4 || 1.10.0'
   - '@linxin666/dsh-client-ui-task-board-github@0.4.5'
   - '@linxin666/dsh-update@0.4.5'
   - billion-context@0.1.187 || 0.1.188 || 0.1.189 || 0.1.190 || 0.1.191 || 0.1.192 || 0.1.193 || 0.1.194 || 0.1.195 || 0.1.196 || 0.1.197 || 0.1.204
-  - dsh-connect-trae@4.4.1 || 4.8.0 || 4.19.11 || 4.19.15
-  - dsh-connect-workbuddy@5.5.0 || 5.18.1 || 5.38.6 || 5.38.12
-  - dsh-derive-watcher@0.3.2 || 0.4.1 || 0.4.2 || 0.4.3 || 0.5.0 || 0.5.1 || 0.6.0
-  - dsh-step-governor@0.1.3 || 0.2.1 || 0.2.2 || 0.2.3
-  - dsh-cot-anchor@0.4.1 || 0.4.2 || 0.4.3 || 0.4.4 || 0.4.5 || 0.4.8
-  - dsh-context@0.87.2
-
-# ── @linxin666/* 版本钉死已移除（v1.3.0，2026-12-10）──────────────────────
-# 历史：v1.2.0 之前配方装了整套 @linxin666 web-all（23 个子包），为规避
-# 0.4.24 要求引擎 >=0.2.3-alpha.4 且 react ^19.3.1（本机 0.2.2-rc.5 不满足）
-# 曾用 overrides 把全家族钉在 0.4.21。
-# 现状：web-all 已瘦身为单个 diagrams，且 diagrams 0.4.21 无任何 dependencies，
-# 不会带入其他 @linxin666 包，overrides 因此整段移除。
-# 仍须注意：diagrams 升到 0.4.24 会触发引擎不兼容，升级前先升 DSH 引擎。
+  - dsh-connect-trae@4.4.1 || 4.19.3 || 4.19.15 || 4.19.19 || 4.19.21
+  - dsh-connect-workbuddy@5.5.0 || 5.14.0 || 5.24.14 || 5.30.0 || 5.33.0 || 5.38.12 || 5.38.16 || 5.39.1
+  - dsh-derive-watcher@0.3.2 || 0.4.1 || 0.4.2 || 0.5.0 || 0.5.1 || 0.6.0 || 0.6.2
+  - dsh-step-governor@0.1.3 || 0.2.3 || 0.3.1 || 0.3.2
+  - dsh-cot-anchor@0.4.1 || 0.4.2 || 0.4.3 || 0.4.6 || 0.4.8 || 0.4.10
+  - dsh-gitbash-shell@0.55.2 || 0.59.1
+  - '@earendil-works/pi-schema@1.10.0'
+  - '@240xu/dsh-message-ops@0.75.3 || 0.75.4 || 0.77.3'
+  - '@deepseek-ai/cordis-plugin-loader@1.2.0'
+  - '@deepseek-ai/cosmokit@1.10.0'
+  - '@deepseek-ai/dsh-api-gateway@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-atomic-write@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-attachment@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-brand@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-client-ui-renderer@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-client-ui-settings@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-commands@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-config-editor@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-deque@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-error@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-home-paths@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-host-webserver@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-jobs@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-llm-pi-ai@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-llm@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-mcp-client@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-scope@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-settings@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-timeout@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-tools@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-typert-protocol@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-util-crypto@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-util-values@0.3.0-rc.1'
+  - '@deepseek-ai/schemastery@3.20.0'
+  - '@deepseek-ai/dsh-agent-loop@0.3.0-rc.1'
+  - '@linxin666/dsh-client-ui-diagrams@0.4.26'

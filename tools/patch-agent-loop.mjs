@@ -38,7 +38,7 @@ const SEARCH_ROOTS = [
     .filter(Boolean)
     .map((p) => (p.endsWith('.pnpm') ? p : join(p, 'node_modules', '.pnpm'))),
 ]
-const VERSION = '0.2.2-rc.5'
+const VERSION = '0.3.0-rc.1'
 
 const L = (...lines) => lines.join('\n')
 
@@ -833,6 +833,26 @@ const COMPACTION_BLOCKS = [
       '\t\t/* @local-patch-end */',
       '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
     ),
+    // 版本分叉锚点（0.3.0 起）：构造函数在自动压缩注册之前新增了 answeredRoute 投影注册，
+    // 且 config 访问已被 dsh-compaction-settings 的 volatility 补丁改写，原始锚点不再命中。
+    // 语义不变：仍在 _registerAutomaticCompaction() 之前挂上熔断状态容器。
+    variants: [
+      {
+        find: L(
+          '\t\tthis.answeredRoute = this.ctx.sessionProjections.register(answeredRouteProjectionDefinition);',
+          '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
+        ),
+        replace: L(
+          '\t\tthis.answeredRoute = this.ctx.sessionProjections.register(answeredRouteProjectionDefinition);',
+          '\t\t/* @local-patch p4-compaction-breaker */',
+          '\t\t// session id → 连续 dsh_compaction_refused 计数 / 熔断状态。',
+          '\t\tthis.p4RefusedStreaks = new Map();',
+          '\t\tthis.p4BreakerOpen = new Map();',
+          '\t\t/* @local-patch-end */',
+          '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
+        ),
+      },
+    ],
   },
   {
     name: 'p4-breaker-helper',
@@ -1180,6 +1200,11 @@ function planGroups(groups, mode) {
           continue
         }
         if (c === 1) { nextText = nextText.replace(block.find, block.replace); continue }
+        // 版本分叉锚点：同一语义在上游结构调整后可能换了上下文，按顺序取第一个唯一命中的变体。
+        if (block.variants !== void 0) {
+          const variant = block.variants.find((item) => countOccurrences(nextText, item.find) === 1)
+          if (variant !== void 0) { nextText = nextText.replace(variant.find, variant.replace); continue }
+        }
         // 变体锚点自愈（2026-12-11）：主锚点 0 命中、且该补丁声明了 volatileFind 时，
         // 说明构造函数已被 DSH-fix-compaction-settings.ps1 改写（`this.config = resolveConfig`
         // 那行被删）。此时用变体锚点插入同样内容，避免整组判失败后留一条日志了事。

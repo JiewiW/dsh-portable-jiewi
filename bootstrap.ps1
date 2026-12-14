@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   做五件事（全部幂等，可重复执行）：
-    1. 在仓库根目录安装 DSH 引擎依赖（@deepseek-ai/dsh@0.2.2-rc.5 + node-pty）。
+    1. 在仓库根目录安装 DSH 引擎依赖（@deepseek-ai/dsh@0.3.0-rc.1 + node-pty）。
     2. 把 profile/ 里的清单、patch 和锁文件部署到 ~/.dsh/profiles/web。
     3. 把仓库 skills/ 里的技能目录部署到 ~/.dsh/skills（只覆盖仓库带来的技能，
        不动目标机上其余技能；可用 -SkipSkills 跳过）。仓库内技能均已参数化脱敏，
@@ -284,6 +284,25 @@ if ($SkipSkills) {
     Write-Host "  [!!] 仓库无 skills/ 目录，跳过技能部署。" -ForegroundColor Yellow
 }
 
+# ------------------------------------------------- 3b) 部署用户级规则 AGENTS.md ---
+# ~/.dsh/AGENTS.md 是用户级强制规则（技能表的触发映射都写在这里），技能正文大量
+# 引用它；漏部署会出现「AGENTS.md 指向的技能名在磁盘上不存在」。整份覆盖，
+# 覆盖前备份，保持与新机可复现。
+$agentsSource = Join-Path $RepoRoot 'AGENTS.md'
+$agentsTarget = Join-Path $env:USERPROFILE '.dsh\AGENTS.md'
+if (Test-Path -LiteralPath $agentsSource) {
+    Write-Step "部署用户级规则到 $agentsTarget"
+    if (Test-Path -LiteralPath $agentsTarget) {
+        $agentsBackup = "$agentsTarget.bak-before-bootstrap-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+        Copy-Item -LiteralPath $agentsTarget -Destination $agentsBackup -Force
+        Write-Host "  已备份原 AGENTS.md 为 $(Split-Path -Leaf $agentsBackup)。" -ForegroundColor DarkGray
+    }
+    Copy-Item -LiteralPath $agentsSource -Destination $agentsTarget -Force
+    Write-Host '  AGENTS.md 已部署。' -ForegroundColor Green
+} else {
+    Write-Host '  [note] 仓库无 AGENTS.md，跳过用户级规则部署。' -ForegroundColor DarkYellow
+}
+
 # ------------------------------------------------------- 4) 安装插件 ---
 Write-Step '安装 profile 插件（版本由 pnpm-lock.yaml 锁定）'
 
@@ -349,10 +368,10 @@ if ((Test-Path -LiteralPath $patchTargetPath) -and
     Write-Step '补装浏览器 MCP 客户端（cordis.patch.yml 的 mcp-chrome-devtools 段依赖）'
     Push-Location -LiteralPath $ProfileTarget
     try {
-        & pnpm add '@deepseek-ai/dsh-mcp-client@0.2.2-rc.5' "--registry=$RegistryMirror" '--ignore-scripts' '--config.auto-install-peers=false'
+        & pnpm add '@deepseek-ai/dsh-mcp-client@0.3.0-rc.1' "--registry=$RegistryMirror" '--ignore-scripts' '--config.auto-install-peers=false'
         if ($LASTEXITCODE -ne 0) {
             Write-Host '  [!!] dsh-mcp-client 补装失败：浏览器 MCP 段将加载失败（failOnStartupError:false，其余功能不受影响）。' -ForegroundColor Yellow
-            Write-Host '       可稍后手工重跑：pnpm add @deepseek-ai/dsh-mcp-client@0.2.2-rc.5' -ForegroundColor Yellow
+            Write-Host '       可稍后手工重跑：pnpm add @deepseek-ai/dsh-mcp-client@0.3.0-rc.1' -ForegroundColor Yellow
         } else {
             Write-Host '  dsh-mcp-client 已装。' -ForegroundColor Green
         }
