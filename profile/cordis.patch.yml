@@ -1262,7 +1262,7 @@
 # 的 tool-gate deny 名单里，默认可见。
 
 - id: compaction-acp
-  name: billion-context
+  name: dsh-proactive-compaction
   config:
     prompts:
       nudge:

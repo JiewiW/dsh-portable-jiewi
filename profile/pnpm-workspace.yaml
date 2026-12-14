@@ -56,7 +56,7 @@ minimumReleaseAgeExclude:
   - '@earendil-works/pi-telemetry@1.0.4 || 1.10.0'
   - '@linxin666/dsh-client-ui-task-board-github@0.4.5'
   - '@linxin666/dsh-update@0.4.5'
-  - billion-context@0.1.187 || 0.1.188 || 0.1.189 || 0.1.190 || 0.1.191 || 0.1.192 || 0.1.193 || 0.1.194 || 0.1.195 || 0.1.196 || 0.1.197 || 0.1.204
+  - dsh-proactive-compaction@0.9.0 || 0.9.1
   - dsh-connect-trae@4.4.1 || 4.19.3 || 4.19.15 || 4.19.19 || 4.19.21
   - dsh-connect-workbuddy@5.5.0 || 5.14.0 || 5.24.14 || 5.30.0 || 5.33.0 || 5.38.12 || 5.38.16 || 5.39.1
   - dsh-derive-watcher@0.3.2 || 0.4.1 || 0.4.2 || 0.5.0 || 0.5.1 || 0.6.0 || 0.6.2

@@ -43,11 +43,11 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 - 与官方版的完整差异见 [docs/diff-report.md](docs/diff-report.md)。
 - 干净机器"clone 即用"的分轮验证记录：[docs/clean-clone-20261210.md](docs/clean-clone-20261210.md)（首轮，6 项）、[docs/clean-clone-20261211.md](docs/clean-clone-20261211.md)（第二轮，复查修复 + 3 项新缺陷）。
 - 已有安装原地升级（而非新机克隆）的缺陷与修复记录见 [docs/migration-bugfixes-20261209.md](docs/migration-bugfixes-20261209.md)；这 11 项缺陷**在配方里的实际落地**（改了什么、为什么这么改、验证结果）见 [docs/migration-bugfixes-20261209-applied.md](docs/migration-bugfixes-20261209-applied.md)。
-- 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `billion-context` 是无法从公共 npm 获取的自定义 fork，指向 `JiewiW/billion-context` 的固定 commit。
-- **必须能访问公网**：引擎与大部分插件走 npm 官方源（`registry.npmjs.org`），另有 **11 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
+- 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `dsh-proactive-compaction`（原 `billion-context`）现为公共 npm 包 `0.9.1`，不再指向 GitHub fork。
+- **必须能访问公网**：引擎与大部分插件走 npm 官方源（`registry.npmjs.org`），另有 **10 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
   - 国内网络若 `github.com` 不可达，`pnpm install` 会在 git 依赖处失败。先配代理再跑 bootstrap，例如 `$env:HTTPS_PROXY='http://127.0.0.1:10808'`、`$env:HTTP_PROXY='http://127.0.0.1:10808'`。
   - 判断方法：`curl.exe -sI https://github.com` 有响应再继续。
-  - 只想先跑起来时，可临时删掉 `profile/package.json` 里这 11 个 `github:` 依赖再装（会失去对应插件能力，但引擎与其余插件可正常起）。
+   - 只想先跑起来时，可临时删掉 `profile/package.json` 里这 10 个 `github:` 依赖再装（会失去对应插件能力，但引擎与其余插件可正常起）。
 
 - `tools/` 只保留**仍在使用**的脚本：被 `DSH.ps1` 自检链调用的补丁器、补丁事实源（`patches/`）、以及 `selfcheck-recipe.mjs`。这些脚本内部一律用 `$PSScriptRoot` / `import.meta.url` / `os.homedir()` 动态推导路径，**不含任何本机盘符字面量**，仓库放在哪个盘都能直接跑。一次性诊断/探针脚本已于 2026-12-09 清理出库（历史版本可从 git 记录取回）。
 

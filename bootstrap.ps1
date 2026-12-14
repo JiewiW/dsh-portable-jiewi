@@ -10,8 +10,8 @@
        不动目标机上其余技能；可用 -SkipSkills 跳过）。仓库内技能均已参数化脱敏，
        不含打包机绝对路径/邮箱/账号。
     4. 在 profile 目录执行 pnpm install，按 pnpm-lock.yaml 锁定的版本安装全部插件
-       （第三方插件只记录清单和版本，包体不入库；billion-context 等自定义 fork
-       直接指向 JiewiW 名下的 GitHub commit）。
+       （第三方插件只记录清单和版本，包体不入库；dsh-proactive-compaction 为公共 npm 包，
+       dsh-doc-review / dsh-injection-tune 等以 github: 指向 JiewiW 名下的版本标签。
     5. 调用 DSH.ps1 的启动自检链，自动重打所有内核/插件补丁 —— 补丁零手工操作。
 
   用法（在新机器上）：
