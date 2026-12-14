@@ -99,8 +99,8 @@ importers:
         specifier: 1.9.0
         version: 1.9.0
       dsh-proactive-compaction:
-        specifier: 0.9.1
-        version: 0.9.1(@deepseek-ai/dsh-llm@0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1))(@deepseek-ai/dsh-settings@0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1)(@deepseek-ai/schemastery@3.20.0))(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.20.0)
+        specifier: 0.9.2
+        version: 0.9.2(@deepseek-ai/dsh-llm@0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1))(@deepseek-ai/dsh-settings@0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1)(@deepseek-ai/schemastery@3.20.0))(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.20.0)
       dsh-sampling-sliders:
         specifier: github:JiewiW/dsh-sampling-sliders#2a7b54e9f5c59ac1f6340270ed6c7e55c252cda8
         version: https://codeload.github.com/JiewiW/dsh-sampling-sliders/tar.gz/2a7b54e9f5c59ac1f6340270ed6c7e55c252cda8
@@ -746,8 +746,8 @@ packages:
     peerDependencies:
       '@deepseek-ai/cordis': ^4.0.1
 
-  dsh-proactive-compaction@0.9.1:
-    resolution: {integrity: sha512-YEybhHM4sErlR7SHlv4nNALZtYi5Usbn2vqWq2mdj3s+mMbfI72x5dgeFl47IlzjSioHODAWIrhilZgaOWelcg==}
+  dsh-proactive-compaction@0.9.2:
+    resolution: {integrity: sha512-gSMPl/eVvot6yUlEWlx/08e4ZWaODfIBk4Zm7IPKqESmrXdcnJhzd5afZSq/e+joRkQukZZwc/cmbKBFXlOVQw==}
     engines: {node: '>=20'}
     peerDependencies:
       '@deepseek-ai/cordis': ^4.0.1
@@ -1666,7 +1666,7 @@ snapshots:
 
   dsh-plugin-dev-kb@1.9.0: {}
 
-  dsh-proactive-compaction@0.9.1(@deepseek-ai/dsh-llm@0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1))(@deepseek-ai/dsh-settings@0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1)(@deepseek-ai/schemastery@3.20.0))(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.20.0):
+  dsh-proactive-compaction@0.9.2(@deepseek-ai/dsh-llm@0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1))(@deepseek-ai/dsh-settings@0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1)(@deepseek-ai/schemastery@3.20.0))(@deepseek-ai/dsh-util-crypto@0.2.2-rc.5)(@deepseek-ai/dsh-util-values@0.2.2-rc.5)(@deepseek-ai/schemastery@3.20.0):
     dependencies:
       '@deepseek-ai/dsh-llm': 0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1)
       '@deepseek-ai/dsh-settings': 0.3.0-rc.1(@deepseek-ai/dsh-error@0.3.0-rc.1)(@deepseek-ai/schemastery@3.20.0)
