@@ -3,7 +3,7 @@
 #       此后键入的字符只进 DOM 不进编辑器状态（显示为占位色、退格删不掉），刷新页面才恢复。
 # 修复：splitText 后把尾部节点的 TOKEN_STYLE 清掉，避免相邻同样式纯文本节点被归一化合并回去，
 #       从而打断「拆分 → 合并 → 再拆分」的无限循环。
-# 用法：pwsh -File D:\dsh\patch-claim-split-tail-style.ps1 [-Silent] [-DshRoot <工作区根>]
+# 用法：pwsh -File <DSH_ROOT>\patch-claim-split-tail-style.ps1 [-Silent] [-DshRoot <工作区根>]
 # 幂等：已修复则零改动；找不到锚点（宿主升级/结构变更）时返回 Failed 且不修改文件。
 # 可移植性：目标路径由 -DshRoot 决定；不传时以本脚本所在目录（= 工作区根）为默认，
 #            整个文件夹搬到别的机器/别的路径也能打中，不必改脚本。
@@ -17,7 +17,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrWhiteSpace($DshRoot)) {
-    # 本脚本就放在工作区根目录 D:\dsh 下，其所在目录即工作区根
+    # 本脚本就放在工作区根目录 <DSH_ROOT> 下，其所在目录即工作区根
     $DshRoot = $PSScriptRoot
 }
 

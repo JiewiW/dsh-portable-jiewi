@@ -163,7 +163,7 @@ $insertAfterStoreCtor = @'
      if (memoryStore !== undefined) 跳过 installTaskFeature（表现为任务档案 404）。
      开关：启动器 DSH.ps1 默认设 DSH_SESSION_KIT_MEMORY_TOOLS=0；设为其它值可临时开回。
      保留：MemoryStore 与三条 HTTP 路由，任务档案共用同一 SQLite，记忆面板仍可只读查看。
-     本补丁由 D:\dsh\DSH-fix-session-kit-memory.ps1 生成，升级覆盖后重跑即可恢复。 */
+     本补丁由 <DSH_ROOT>\DSH-fix-session-kit-memory.ps1 生成，升级覆盖后重跑即可恢复。 */
   const memoryToolsEnabled = process.env.DSH_SESSION_KIT_MEMORY_TOOLS !== '0';
 '@
 $insertAfterStoreCtor = $insertAfterStoreCtor -replace "`r`n", "`n"
@@ -199,16 +199,25 @@ $replacementAutoDistill = @'
 $replacementAutoDistill = $replacementAutoDistill -replace "`r`n", "`n"
 
 # 锚点 4：每轮召回注入。停用时原样返回 decision，等价于不注入。
+#
+# ★2026-12-09 缺陷修复（Bug 6）：原锚点取的是「appendExplicitMemoryRequest + return injectRecall」
+#   这两行连续文本。session-kit 9.1.0 在两者之间插入了 appendTurnFormatHint（轮尾格式提示），
+#   两行不再连续 ⇒ hits=0 ⇒ 脚本按「任一锚点不唯一/不命中即整份放弃」的闸门整体退出，
+#   补丁永远 PENDING，于是 session-kit 9.1.0 的 memory_* 工具重新注册、与 auto-memory 撞名
+#   （报错：tool "memory_read" is already registered → 任务档案 404）。
+#   现锚点改取「determineTurnFormat 行 + const decision = await next()」——
+#   这两行在 7.0.0 与 9.1.0 中都唯一命中（各 hits=1），且都位于 appendExplicitMemoryRequest
+#   之前，插入短路语句的位置对两个版本等价。上游若再插新行，此处同样会先命中唯一性闸门。
 $anchorInjectRecall = @'
-      const requested = appendExplicitMemoryRequest(store, agent, messages, decision);
-      return store.injectRecall(agent, messages, decision, signal, turn, requested);
+      store.determineTurnFormat(agent, turn);
+      const decision = await next();
 '@
 $anchorInjectRecall = $anchorInjectRecall -replace "`r`n", "`n"
 
 $replacementInjectRecall = @'
+      store.determineTurnFormat(agent, turn);
+      const decision = await next();
       if (!memoryToolsEnabled) return decision;
-      const requested = appendExplicitMemoryRequest(store, agent, messages, decision);
-      return store.injectRecall(agent, messages, decision, signal, turn, requested);
 '@
 $replacementInjectRecall = $replacementInjectRecall -replace "`r`n", "`n"
 

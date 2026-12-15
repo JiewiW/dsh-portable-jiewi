@@ -22,12 +22,15 @@
 // Exit: 0 成功/已应用/已回滚；1 未应用或版本不符（check 未应用时）；2 锚点漂移/写后校验失败；3 未找到内核；64 用法错误。
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const VERSION = '0.2.2-rc.5';
+// 0.3.x（含 rc）与 0.2.2-rc.5 的 chunk 循环/结算结构同构，三个锚点均可直接命中；
+// 允许列表只在锚点全量预检通过后才会写盘，命中不了仍然是零写入报错。
+const SUPPORTED = /^0\.(?:2\.2-rc\.5|3\.\d+(?:-[a-z0-9.]+)?)$/;
 const MARK = '/* @local-patch softcut-port-022 */';
 const REGION = '//#region DSH-SOFT-CUT-PORT';
 const BACKUP_SUFFIX = '.bak-pre-softcut-022';
@@ -57,6 +60,32 @@ function resolveTarget(explicit) {
     return p;
   }
   // 自动定位：dsh-agent-loop/lib/index.js（pnpm 内容寻址目录每次升级都变，运行时重解析）
+  // 直接命中：hoisted 安装（npm/hoisted pnpm）下顶层 node_modules 就是宿主实际加载的那份
+  const hoisted = join(process.cwd(), 'node_modules', '@deepseek-ai', 'dsh-agent-loop', 'lib', 'index.js');
+  if (existsSync(hoisted)) return hoisted;
+  // 嵌套安装（0.3.x 采用：全部官方包在 node_modules\@deepseek-ai\dsh\node_modules\ 下，
+  // 且 .pnpm 目录可能为空）：在 node_modules 内做有界递归查找 dsh-agent-loop。
+  {
+    const base = join(process.cwd(), 'node_modules');
+    const walkNested = (d, depth) => {
+      if (depth > 8) return null;
+      let ents;
+      try { ents = readdirSync(d, { withFileTypes: true }); } catch { return null; }
+      for (const e of ents) {
+        if (!e.isDirectory() || e.name === '.pnpm') continue;
+        const full = join(d, e.name);
+        if (e.name === 'dsh-agent-loop') {
+          const cand = join(full, 'lib', 'index.js');
+          if (existsSync(cand)) return cand;
+        }
+        const hit = walkNested(full, depth + 1);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const found = existsSync(base) ? walkNested(base, 0) : null;
+    if (found) return found;
+  }
   const roots = [
     join(process.cwd(), 'node_modules', '.pnpm'),
     join(os.homedir(), '.dsh', 'profiles', 'web', 'node_modules', '.pnpm'),
@@ -107,6 +136,65 @@ function syntaxCheck(target) {
   return r.status === 0 ? null : (r.stderr || r.stdout || 'unknown syntax error').trim().slice(0, 500);
 }
 
+/**
+ * 收集同机其他 agent-loop 副本（宿主内核一份、profile/node_modules 一份、.pnpm 多份）。
+ * 插件探测软切能力时按自己的 require 基点解析，命中的往往不是宿主正在跑的那一份，
+ * 只补一份会出现「内核已生效但设置页显示掐断能力缺失」。按 realpath 去重。
+ */
+function collectCopies() {
+  const found = new Set();
+  const addFile = (p) => {
+    try {
+      const rp = realpathSync(p);
+      if (existsSync(rp)) found.add(rp);
+    } catch { }
+  };
+  const scan = (base, maxDepth) => {
+    if (!existsSync(base)) return;
+    const walk = (d, depth) => {
+      if (depth > maxDepth) return;
+      let ents;
+      try { ents = readdirSync(d, { withFileTypes: true }); } catch { return; }
+      for (const e of ents) {
+        if (!e.isDirectory()) continue;
+        const full = join(d, e.name);
+        if (e.name === 'dsh-agent-loop') addFile(join(full, 'lib', 'index.js'));
+        if (e.name === '.git') continue;
+        walk(full, depth + 1);
+      }
+    };
+    walk(base, 0);
+  };
+  scan(join(process.cwd(), 'node_modules'), 8);
+  const profiles = join(os.homedir(), '.dsh', 'profiles');
+  try {
+    for (const e of readdirSync(profiles, { withFileTypes: true })) {
+      if (e.isDirectory()) scan(join(profiles, e.name, 'node_modules'), 6);
+    }
+  } catch { }
+  return [...found];
+}
+
+function patchCopy(file) {
+  const s = readFileSync(file, 'utf8');
+  if (s.includes(REGION)) return 'already';
+  for (const h of HUNKS) {
+    if (count(s, h.find) !== 1) return 'anchor-drift';
+  }
+  let o = s;
+  for (const h of HUNKS) o = o.replace(h.find, h.replace);
+  if (count(o, MARK) !== 6 || count(o, REGION) !== 1) return 'anchor-drift';
+  const bak = file + BACKUP_SUFFIX;
+  if (!existsSync(bak)) copyFileSync(file, bak);
+  writeFileSync(file, o, 'utf8');
+  const err = syntaxCheck(file);
+  if (err) {
+    writeFileSync(file, s, 'utf8');
+    return 'syntax-error';
+  }
+  return 'applied';
+}
+
 const argv = process.argv.slice(2);
 const cmd = argv[0];
 if (!['check', 'apply', 'revert'].includes(cmd)) die(64, 'Usage: node patch-softcut-port-022.mjs <check|apply|revert> [--target p] [--yes]');
@@ -141,8 +229,22 @@ if (cmd === 'revert') {
 }
 
 // ---- apply ----
-if (version !== VERSION) die(2, '[softcut-022] 内核版本不符（' + version + ' != ' + VERSION + '），拒跑。');
-if (applied) { console.log('[softcut-022] ✓ 已处于移植状态（幂等跳过）: ' + TARGET); process.exit(0); }
+if (!SUPPORTED.test(version)) die(2, '[softcut-022] 内核版本不受支持（' + version + '），拒跑。');
+if (applied) {
+  console.log('[softcut-022] ✓ 已处于移植状态（幂等跳过）: ' + TARGET);
+  let pr = TARGET;
+  try { pr = realpathSync(TARGET); } catch { }
+  let a = 0, s2 = 0;
+  for (const f of collectCopies()) {
+    if (f === pr) continue;
+    let st;
+    try { st = patchCopy(f); } catch { st = 'error'; }
+    if (st === 'applied') { a++; console.log('[softcut-022]   + 副本已补齐: ' + f); }
+    else if (st !== 'already') { s2++; console.log('[softcut-022]   ! 副本跳过(' + st + '): ' + f); }
+  }
+  if (a || s2) console.log('[softcut-022]   副本统计: 新补 ' + a + ' / 跳过 ' + s2);
+  process.exit(0);
+}
 if (count(source, MARK) > 0 || count(source, REGION) > 0) die(2, '[softcut-022] 检测到部分软切标记但 region 不完整，拒绝在漂移内核上补丁；请先 --revert 或重装。');
 if (!yes && process.stdin && process.stdin.isTTY) {
   log('[softcut-022] 即将修改内核文件（会先备份）。加 --yes 可跳过确认。');
@@ -172,5 +274,21 @@ if (err) {
 }
 console.log('[softcut-022] ✓ 软切移植完成（3 hunks / 6 标记）: ' + TARGET);
 console.log('[softcut-022]   备份: ' + backup);
+
+// 追加：把同机其他 agent-loop 副本补齐（插件能力探测按自身 require 基点解析）
+let primaryReal = TARGET;
+try { primaryReal = realpathSync(TARGET); } catch { }
+let extraApplied = 0, extraAlready = 0, extraSkipped = 0;
+for (const f of collectCopies()) {
+  if (f === primaryReal) continue;
+  let st;
+  try { st = patchCopy(f); } catch { st = 'error'; }
+  if (st === 'applied') { extraApplied++; console.log('[softcut-022]   + 副本已补齐: ' + f); }
+  else if (st === 'already') extraAlready++;
+  else { extraSkipped++; console.log('[softcut-022]   ! 副本跳过(' + st + '): ' + f); }
+}
+if (extraApplied || extraAlready || extraSkipped) {
+  console.log('[softcut-022]   副本统计: 新补 ' + extraApplied + ' / 已打 ' + extraAlready + ' / 跳过 ' + extraSkipped);
+}
 console.log('[softcut-022]   重启 DSH 后生效；设置页 COT 锚点应显示「掐断能力正常」。');
 process.exit(0);

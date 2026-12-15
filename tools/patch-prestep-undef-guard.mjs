@@ -11,7 +11,7 @@
  *   node patch-prestep-undef-guard.mjs [file.js ...]
  *   不传参数时，修补两个已知位置：
  *     - 运行副本  %USERPROFILE%\.dsh\profiles\node_modules\@deepseek-ai\dsh-agent-loop\lib\index.js
- *     - 开发副本  D:\dsh\node_modules\@deepseek-ai\dsh-agent-loop\lib\index.js
+ *     - 开发副本  <仓库根>\node_modules\@deepseek-ai\dsh-agent-loop\lib\index.js
  *
  * 退出码：0=已就绪（含原本就已打补丁）；2=锚点漂移（拒绝写入）；3=目标文件不存在。
  */

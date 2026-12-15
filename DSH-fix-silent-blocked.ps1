@@ -10,7 +10,7 @@
       话说到一半直接消失，用户完全看不到原因。
 
       修复由两部分组成：
-        1) governor 侧软停 + 新颖目标豁免（源码在 D:\dsh\dsh-step-governor，
+        1) governor 侧软停 + 新颖目标豁免（源码在 <DSH_ROOT>\dsh-step-governor，
            profile 里是 junction，不随 pnpm 升级被覆盖）；
         2) 内核补丁 p6-blocked-reason（tools\patch-agent-loop.mjs 的补丁块）：
            turn/end 保留 reason/code/detail，并补发 agent/turn-blocked 事件。
@@ -166,7 +166,7 @@ if ($missingFiles.Count -gt 0) {
 $governorOk = Test-GovernorSoftStop -Root $DshRoot
 if (-not $governorOk) {
     $failed = $true
-    [void]$detailLines.Add('governor 缺少软停/新颖目标豁免实现（D:\dsh\dsh-step-governor\lib\index.js）')
+    [void]$detailLines.Add('governor 缺少软停/新颖目标豁免实现（<DSH_ROOT>\dsh-step-governor\lib\index.js）')
 }
 
 $result = [pscustomobject]@{

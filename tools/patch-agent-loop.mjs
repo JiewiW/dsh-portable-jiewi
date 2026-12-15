@@ -20,12 +20,25 @@ import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const HASH_LOG = join(HERE, 'patches', 'agent-loop-p4.SHA256.json')
+const REPO_ROOT = dirname(HERE)
+// 2026-12-10 干净 clone 修复（Bug 5）：补丁账本是 append-only 的运行产物，记录里含
+// 本机绝对路径 / pnpm 哈希目录。写进仓库会首次启动即改脏 tracked 文件，换机器后
+// 无限追加。改写到 ~/.dsh/storages/patch-ledgers/（机器本地，跟随 profile 生命周期）。
+const HASH_LOG = join(os.homedir(), '.dsh', 'storages', 'patch-ledgers', 'agent-loop-p4.SHA256.json')
+// 搜索根一律动态推导，不写死任何本机盘符/目录：
+//   1) 仓库自身 node_modules（bootstrap 在仓库根安装引擎依赖）
+//   2) profile 的 node_modules（插件安装树）
+//   3) 可选：DSH_EXTRA_KERNEL_ROOTS 环境变量（分号/逗号分隔），供特殊布局补充
 const SEARCH_ROOTS = [
-  'D:\\dsh\\node_modules\\.pnpm',
+  join(REPO_ROOT, 'node_modules', '.pnpm'),
   join(os.homedir(), '.dsh', 'profiles', 'web', 'node_modules', '.pnpm'),
+  ...(process.env.DSH_EXTRA_KERNEL_ROOTS || '')
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((p) => (p.endsWith('.pnpm') ? p : join(p, 'node_modules', '.pnpm'))),
 ]
-const VERSION = '0.2.2-rc.5'
+const VERSION = '0.3.0-rc.1'
 
 const L = (...lines) => lines.join('\n')
 
@@ -804,6 +817,42 @@ const COMPACTION_BLOCKS = [
       '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
       '\t}',
     ),
+    // 2026-12-11 干净 clone Bug 1 自愈锚点：DSH-fix-compaction-settings.ps1 会把构造函数
+    // 改写成 volatile 形态，删掉 `this.config = resolveConfig(config);`，原始 5 行锚点因此
+    // 0 命中。DSH.ps1 已把 kernel-patches 提到该脚本之前（主修），此处兜底：volatile 改写
+    // 已在场时改用 `if (this.config.auto)` 这行做锚点，把熔断字段插到它之前——与原始锚点的
+    // 插入位置等价，于是两种改写产物可共存，即使顺序再次错也能自愈。
+    volatileFind: L(
+      '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
+    ),
+    volatileReplace: L(
+      '\t\t/* @local-patch p4-compaction-breaker */',
+      '\t\t// session id → 连续 dsh_compaction_refused 计数 / 熔断状态。',
+      '\t\tthis.p4RefusedStreaks = new Map();',
+      '\t\tthis.p4BreakerOpen = new Map();',
+      '\t\t/* @local-patch-end */',
+      '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
+    ),
+    // 版本分叉锚点（0.3.0 起）：构造函数在自动压缩注册之前新增了 answeredRoute 投影注册，
+    // 且 config 访问已被 dsh-compaction-settings 的 volatility 补丁改写，原始锚点不再命中。
+    // 语义不变：仍在 _registerAutomaticCompaction() 之前挂上熔断状态容器。
+    variants: [
+      {
+        find: L(
+          '\t\tthis.answeredRoute = this.ctx.sessionProjections.register(answeredRouteProjectionDefinition);',
+          '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
+        ),
+        replace: L(
+          '\t\tthis.answeredRoute = this.ctx.sessionProjections.register(answeredRouteProjectionDefinition);',
+          '\t\t/* @local-patch p4-compaction-breaker */',
+          '\t\t// session id → 连续 dsh_compaction_refused 计数 / 熔断状态。',
+          '\t\tthis.p4RefusedStreaks = new Map();',
+          '\t\tthis.p4BreakerOpen = new Map();',
+          '\t\t/* @local-patch-end */',
+          '\t\tif (this.config.auto) this._registerAutomaticCompaction();',
+        ),
+      },
+    ],
   },
   {
     name: 'p4-breaker-helper',
@@ -1151,6 +1200,24 @@ function planGroups(groups, mode) {
           continue
         }
         if (c === 1) { nextText = nextText.replace(block.find, block.replace); continue }
+        // 版本分叉锚点：同一语义在上游结构调整后可能换了上下文，按顺序取第一个唯一命中的变体。
+        if (block.variants !== void 0) {
+          const variant = block.variants.find((item) => countOccurrences(nextText, item.find) === 1)
+          if (variant !== void 0) { nextText = nextText.replace(variant.find, variant.replace); continue }
+        }
+        // 变体锚点自愈（2026-12-11）：主锚点 0 命中、且该补丁声明了 volatileFind 时，
+        // 说明构造函数已被 DSH-fix-compaction-settings.ps1 改写（`this.config = resolveConfig`
+        // 那行被删）。此时用变体锚点插入同样内容，避免整组判失败后留一条日志了事。
+        if (c === 0 && block.volatileFind !== void 0) {
+          const cv = countOccurrences(nextText, block.volatileFind)
+          if (cv === 1) {
+            nextText = nextText.replace(block.volatileFind, block.volatileReplace)
+            console.log('  [heal] ' + block.name + ': pristine anchor gone (volatile rewrite present), applied via variant anchor')
+            continue
+          }
+          problems.push(block.name + ': find matched ' + c + ' time(s) and variant anchor matched ' + cv + ' time(s) (expected 1)')
+          continue
+        }
         // 锚点已被消费（c!==1）且 marker 也不在 → 真·漂移。
         const marker2 = PRESENT_MARKERS[block.name]
         problems.push(block.name + ': find matched ' + c + ' time(s), no present marker')

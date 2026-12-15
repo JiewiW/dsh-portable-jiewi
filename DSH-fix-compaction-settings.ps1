@@ -1,4 +1,4 @@
-<#
+﻿<#
     DSH-fix-compaction-settings.ps1
 
     用途：把 @deepseek-ai/dsh-compaction-basic 的可调旋钮暴露到 DSH 设置页。

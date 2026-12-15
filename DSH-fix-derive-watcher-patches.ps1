@@ -28,7 +28,7 @@
     幂等性：以 marker 注释判重，重复执行不改文件。
     升级安全：锚点取内容特征（非行号），pnpm 升级覆盖后重跑即恢复。
     硬链接安全：插件文件默认是指向 pnpm store 的硬链接；本脚本一律
-              「写临时文件 → Move-Item -Force 覆盖」，换目录项而不动 store 原件。
+              「写临时文件 → 覆盖式复制（Copy -Force）」，换目录项而不动 store 原件。
     回滚：首次打补丁前备份为 <file>.dsh-orig，用 -Restore 还原。
 
     用法：
@@ -90,11 +90,16 @@ $Patches = @(
     # and the linux branch sets it to /bin/bash. Nothing here needs re-applying.
 )
 
-# ── 工具：读写一律经临时文件 + Move-Item，避免改动 pnpm store 原件 ──────────────
+# ── 工具：读写一律经临时文件 + 覆盖式复制，避免改动 pnpm store 原件 ──────────────
+# 注意（2026-12-09 缺陷修复）：原实现用 `Move-Item -Force $tmp $Path` 覆盖已存在文件，
+# 在 Windows 上（目标处于 junction / pnpm store 硬链接语义时）rename 会返回
+# ERROR_ALREADY_EXISTS（"当文件已存在时，无法创建该文件。"），$ErrorActionPreference='Stop'
+# 让整份脚本中断，补丁永远停在 PENDING。改为 Copy(覆盖) + 删临时文件。
 function Write-FileSafe([string]$Path, [string]$Text) {
     $tmp = "$Path.dshpatch.tmp"
     [System.IO.File]::WriteAllText($tmp, $Text, (New-Object System.Text.UTF8Encoding($false)))
-    Move-Item -Force $tmp $Path
+    [System.IO.File]::Copy($tmp, $Path, $true)
+    Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
 }
 
 function Get-BackupPath([string]$Path) { return "$Path.dsh-orig" }

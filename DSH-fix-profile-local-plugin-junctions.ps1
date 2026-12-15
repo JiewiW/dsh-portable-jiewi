@@ -1,5 +1,5 @@
 ﻿# DSH-fix-profile-local-plugin-junctions.ps1
-# 用途：把 web profile 里「指向 D:\dsh 开发目录的本地插件」恢复成 junction。
+# 用途：把 web profile 里「指向 <DSH_ROOT> 开发目录的本地插件」恢复成 junction。
 #
 # ── 为什么需要 ────────────────────────────────────────────────────────────
 #   pnpm 每次在 profile 里执行 install/update/add，都可能把本地插件目录
@@ -39,7 +39,7 @@ foreach ($profDir in Get-ChildItem -LiteralPath $ProfileRoot -Directory -ErrorAc
     $linkPath = Join-Path $nm $name
     if (-not (Test-Path -LiteralPath $linkPath)) { continue }
 
-    # 开发源：优先 D:\dsh\<名>，其次按 package.json 的 name 反查
+    # 开发源：优先 <DSH_ROOT>\<名>，其次按 package.json 的 name 反查
     $dev = Join-Path $DshRoot $name
     if (-not (Test-Path -LiteralPath (Join-Path $dev 'package.json'))) {
       $dev = (Get-ChildItem -LiteralPath $DshRoot -Directory -ErrorAction SilentlyContinue |

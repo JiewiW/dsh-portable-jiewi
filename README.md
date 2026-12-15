@@ -2,9 +2,9 @@
 
 本机定制 DSH 的可复现配方。**私有仓库**——只提交配置、补丁源和引导脚本，不提交任何依赖包体、会话数据或凭据。
 
-> **分支说明（2026-11-27 起）**：`main` 承载当前 `0.2.2-rc.5` 配方；`0.2.0-rc2` 分支冻结保存旧 rc2 配方，仅供旧机器回退。两个分支不兼容，切换前请确认目标机器的 DSH 引擎版本。
+> **分支说明（2026-12-14 起）**：`main` 承载当前 `0.3.0-rc.1` 配方（内核 0.3.0-rc.1 + 插件全量对齐最新）；`0.2.2-rc.5` 的旧配方冻结在 tag `recipe-0.2.2-rc.5-20261213`，`0.2.0-rc2` 分支保存更旧的 rc2 配方，均仅供旧机器回退。不同内核的配方不兼容，切换前请确认目标机器的 DSH 引擎版本。
 >
-> **`linux` 分支（2026-12-07 新增）**：面向 Linux / SteamOS（Steam Deck）的配方。与 `main` 共享主体，差异见下文「Linux 分支」一节。**不要**把 `linux` 分支的 `profile/` 用在 Windows 上，反之亦然。
+> **`linux` 分支（2026-12-07 新增，2026-12-16 同步到 `0.3.0-rc.1` 配方）**：面向 Linux / SteamOS（Steam Deck）的配方，与 `main` 内核版本一致，差异见下文「Linux 分支」一节。**不要**把 `linux` 分支的 `profile/` 用在 Windows 上，反之亦然。
 
 clone `main` 后在另一台 Windows 机器上跑一条命令，即可重建与当前主环境一致的 DSH（Windows + PowerShell + Node.js v24.x + pnpm + Git）。前置工具需自行安装，另有 3 处账号 ID 占位符需回填（见第 4 步）。
 
@@ -74,26 +74,40 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 
 `bootstrap.ps1` 会自动完成：
 
-1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.2.2-rc.5` + `node-pty`）；
+1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.3.0-rc.1` + `node-pty`）；
 2. 把 `profile/` 的配置同步到 `~/.dsh/profiles/web`（不动已有 node_modules 与会话数据）；
 3. 把 `skills/` 里的技能目录同步到 `~/.dsh/skills`（只覆盖仓库带来的同名技能，目标机其余技能保留；技能已参数化脱敏，不含打包机路径/邮箱/账号）；
+3b. 把仓库根 `AGENTS.md`（用户级强制规则，技能表的触发映射写在里面）部署到 `~/.dsh/AGENTS.md`，覆盖前自动备份；
 4. 在该 profile 内 `pnpm install`，按锁文件安装全部插件；
 5. 调用 `DSH.ps1` 的自检链，自动重打所有内核/插件补丁——**补丁零手工操作**。
 
 可加参数：`-WebPort 3080`（端口）、`-NodeHome 'D:\Software\nodejs'`（Node 路径）、`-SkipLaunch`（只装不启动）、`-NoBrowser`、`-SkipSkills`（不部署技能）。
 
+2026-12-09 新增（详见 [docs/migration-bugfixes-20261209-applied.md](docs/migration-bugfixes-20261209-applied.md)）：
+
+| 参数 | 默认 | 作用 |
+|---|---|---|
+| `-RegistryMirror` | `https://registry.npmmirror.com` | 安装时使用的 npm 镜像；改回官方源传 `https://registry.npmjs.org` |
+| `-FullInstallScripts` | 关 | 默认 `--ignore-scripts`（cloudflared / cpu-features 的 install 脚本在受限网络下会挂死）；需要这些二进制时打开 |
+| `-ForceProfileConfig` | 关 | `cordis.patch.yml` 是**机器本地活配置**（运行时会回写账号 / Git Bash 路径 / 模型 catalog / 默认模型 / insert 段），默认**只在目标不存在时复制**；已存在则只打印差异类别。要整份覆盖配方模板才传本开关，会先自动备份 |
+
+安装流程本身也加固了：装前把清单备份到 `~/.dsh/profiles/web/.bootstrap-backup-<时间戳>/`，先跑 `pnpm install --lockfile-only` 预演（只校验不碰 node_modules），通过才真装——避免 pnpm 在 frozen 校验失败前就把在役依赖树清空。装完自动跑一次 `DSH-fix-profile-shadowed-deps.ps1`，不用等手动冷启动才发现插件 junction 失效。
+
 ## 这是什么 / 不是什么
 
 - 本机 DSH **不是**官方 `deepseek-ai/deepseek-harness` 的源码检出，而是一个 npm 安装式 runtime，叠加了大量就地补丁和第三方插件。本仓库保存的就是这套"配方 + 补丁"，而不是官方上游源码，也不是压缩包式开箱即用的安装包。
 - **长会话窗口已从内核补丁改为插件**：早期靠 `DSH-fix-chat-history-window.ps1` 就地改内核常量，但每次 pnpm 升级都会覆盖、锚点失配后静默失效，长会话又变慢。现改用 `dsh-session-window` 插件（`github:JiewiW/dsh-session-window`）在运行时包裹会话事件源，升级不会破坏。**不要再用内核补丁实现同一功能**——两个裁剪器会互相打架。该脚本已从仓库移除。
+- **仓库名与 npm 包重名，别装错**：npm 上的 `dsh-portable`（`wjf1/dsh-portable`）是"把 DSH home 导出为 `.dshpkg`、再在别处导入恢复"的迁移工具插件，与本仓库无关；执行 `dsh plugin add dsh-portable` 装到的是那个工具，本配方只通过 `git clone` + `bootstrap.ps1` 部署。
 - 与官方版的完整差异见 [docs/diff-report.md](docs/diff-report.md)。
-- 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `billion-context` 是无法从公共 npm 获取的自定义 fork，指向 `JiewiW/billion-context` 的固定 commit。
-- **必须能访问公网**：引擎与大部分插件走 `registry.npmmirror.com`，另有 **11 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
-  - 国内网络若 `github.com` 不可达，`pnpm install` 会在 git 依赖处失败。先配代理再跑 bootstrap，例如 `export https_proxy=http://127.0.0.1:10808 http_proxy=http://127.0.0.1:10808`。
-  - 判断方法：`curl -sI https://github.com | head -1` 有响应再继续。
-  - Steam Deck 上若只想先跑起来，可临时用 `--skip-skills` 之外的方式裁剪：把 `profile/package.json` 里这 11 个 `github:` 依赖删掉再装（会失去对应插件能力，但引擎与其余插件可正常起）。
+- 干净机器"clone 即用"的分轮验证记录：[docs/clean-clone-20261210.md](docs/clean-clone-20261210.md)（首轮，6 项）、[docs/clean-clone-20261211.md](docs/clean-clone-20261211.md)（第二轮，复查修复 + 3 项新缺陷）。
+- 已有安装原地升级（而非新机克隆）的缺陷与修复记录见 [docs/migration-bugfixes-20261209.md](docs/migration-bugfixes-20261209.md)；这 11 项缺陷**在配方里的实际落地**（改了什么、为什么这么改、验证结果）见 [docs/migration-bugfixes-20261209-applied.md](docs/migration-bugfixes-20261209-applied.md)。
+- 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `dsh-proactive-compaction`（原 `billion-context`）现为公共 npm 包 `0.9.1`，不再指向 GitHub fork。
+- **必须能访问公网**：引擎与大部分插件走 npm 官方源（`registry.npmjs.org`），另有 **10 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
+  - 国内网络若 `github.com` 不可达，`pnpm install` 会在 git 依赖处失败。先配代理再跑 bootstrap，例如 `$env:HTTPS_PROXY='http://127.0.0.1:10808'`、`$env:HTTP_PROXY='http://127.0.0.1:10808'`。
+  - 判断方法：`curl.exe -sI https://github.com` 有响应再继续。
+   - 只想先跑起来时，可临时删掉 `profile/package.json` 里这 10 个 `github:` 依赖再装（会失去对应插件能力，但引擎与其余插件可正常起）。
 
-- `tools/` 下大多是一次性维护/诊断脚本，内含本机绝对路径（如 `D:\dsh\logs`），**不参与 bootstrap，也无需在新机器上手动运行**；但 `tools/patch-kernel-kind-guards.ps1` 是例外——它被 `DSH.ps1` 的自检链引用，clone 时必须带上整个 `tools/` 目录。
+- `tools/` 只保留**仍在使用**的脚本：被 `DSH.ps1` 自检链调用的补丁器、补丁事实源（`patches/`）、以及 `selfcheck-recipe.mjs`。这些脚本内部一律用 `$PSScriptRoot` / `import.meta.url` / `os.homedir()` 动态推导路径，**不含任何本机盘符字面量**，仓库放在哪个盘都能直接跑。一次性诊断/探针脚本已于 2026-12-09 清理出库（历史版本可从 git 记录取回）。
 
 ## 目录结构
 
@@ -105,7 +119,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 | `tools/patch-*.mjs` | **跨平台补丁工具**（Node 实现，Linux 直接可跑）；`tools/patches/` 存期望 SHA256 |
 | `profile/` | profile 的清单、patch 与锁文件（部署到 `~/.dsh/profiles/web`，可用 `--profile` 改名） |
 | `profile/pnpm-workspace.yaml` | profile 的 pnpm 工作区设置：`nodeLinker: hoisted`、`autoInstallPeers: false`、原生构建白名单、**github 依赖的 `allowBuilds` 仓库形式授权**、以及 `minimumReleaseAgeExclude` 发布年龄豁免。**必须随配方一起部署**，否则 git 依赖的构建脚本会被 pnpm 拦下（`ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`） |
-| `skills/` | 自研/整理技能目录（部署到 `~/.dsh/skills`；均已参数化脱敏） |
+| `skills/` | 13 个自研/整理技能目录（部署到 `~/.dsh/skills`；均已参数化脱敏） |
 | `docs/` | 差异报告与迁移/故障记录 |
 | `DSH.ps1` / `DSH-fix-*.ps1` / `DSH-restore-*.ps1` / `bootstrap.ps1` / `patch-*.ps1` / `tools/patch-kernel-kind-guards.ps1` | **Windows 专用，Linux 分支上不参与任何流程**（`bootstrap.sh` 与 `preflight.sh` 对它们零引用）。保留只是为了 `linux` 与 `main` 仍能互相 cherry-pick；Linux 上直接忽略即可。对应能力见下方「Windows 脚本在 Linux 上的替代」。 |
 
@@ -198,8 +212,8 @@ powershell -ExecutionPolicy Bypass -File D:\dsh\DSH.ps1
 
 - **提示 node 不是 v24**：回去装 24 版，或告诉我你的 Node 装在哪，用 `-NodeHome '你的Node路径'` 指过去。注意这只是警告，不会自动帮你装。
 - **提示缺少 pnpm**：回去装 pnpm；装了还认不出，就把 PowerShell 关了重开再试。
-- **下载卡住或报网络错**：多半是没走代理。配一下 git 代理再重试：`git config --global https.proxy http://127.0.0.1:端口`（端口换成你本机代理的端口）。pnpm 走的是 npmmirror 镜像，`github:` 依赖走 codeload.github.com，这两处也要能通。
-- **报 `ERR_PNPM_FETCH_404`（某个包在 npmmirror 上 404）**：镜像同步比 npm 官方源慢，刚发布的版本（如 `dsh-plugin-dev-kb@1.8.6`）会缺 tarball 与元数据。改用官方源重装即可，锁文件里 registry 包只记 integrity、不记 URL，两个源通用：
+- **下载卡住或报网络错**：多半是没走代理。配一下 git 代理再重试：`git config --global https.proxy http://127.0.0.1:端口`（端口换成你本机代理的端口）。pnpm 走的是 npm 官方源（`registry.npmjs.org`），`github:` 依赖走 codeload.github.com，这两处也要能通。
+- **报 `ERR_PNPM_FETCH_404`（某个包在镜像上 404）**：本配方已统一走 npm 官方源（`profile/.npmrc` 固定 `registry=https://registry.npmjs.org/`），一般不会遇到。若你自行改回过镜像源，镜像同步慢会缺刚发布版本的 tarball 与元数据；改回官方源重装即可，锁文件里 registry 包只记 integrity、不记 URL，两个源通用：
   ```powershell
   cd $env:USERPROFILE\.dsh\profiles\web
   pnpm install --no-frozen-lockfile --registry=https://registry.npmjs.org

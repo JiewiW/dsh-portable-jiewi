@@ -22,17 +22,46 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import os from "node:os";
 
 // —— 动态解析 dsh-session 根目录 ——
+// 候选上下文按顺序尝试，全部从"运行时自身位置"或"用户主目录"推导，不写死任何盘符：
+//   1) DSH_SESSION_ROOT 环境变量（显式覆盖）
+//   2) 仓库根（本文件位于 <repo>/tools/，引擎依赖装在 <repo>/node_modules）
+//   3) profile 的 node_modules（插件安装树）
+// 这样无论仓库放在哪个盘、pnpm store 路径里的版本哈希怎么变都能找到正确位置。
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = dirname(HERE);
+const CONTEXT_ANCHORS = [
+  join(REPO_ROOT, "package.json"),
+  join(os.homedir(), ".dsh", "profiles", "web", "package.json"),
+];
+
 let root;
 if (process.env.DSH_SESSION_ROOT) {
   root = resolve(process.env.DSH_SESSION_ROOT);
 } else {
-  // 从 D:\dsh 的 node_modules 上下文去 resolve dsh-session 的 package.json
-  // 这样无论 pnpm store 路径里的版本哈希怎么变都能找到正确位置
-  const requireFromDsh = createRequire(resolve("D:\\dsh\\package.json"));
-  const pkgPath = requireFromDsh.resolve("@deepseek-ai/dsh-session/package.json");
-  root = dirname(pkgPath);
+  let lastErr;
+  for (const anchor of CONTEXT_ANCHORS) {
+    if (!existsSync(anchor)) continue;
+    try {
+      const requireFromCtx = createRequire(anchor);
+      const pkgPath = requireFromCtx.resolve("@deepseek-ai/dsh-session/package.json");
+      root = dirname(pkgPath);
+      break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (!root) {
+    console.error(
+      "[patch-session-append-ignorable] 无法定位 @deepseek-ai/dsh-session；" +
+        "已尝试：" + CONTEXT_ANCHORS.join(", ") +
+        (lastErr ? `；最后一次错误：${lastErr.message}` : "")
+    );
+    process.exit(3);
+  }
 }
 
 const MARKER_BARE = "(surfaceOpts?.ignorable === true ? { ignorable: true } : {})";

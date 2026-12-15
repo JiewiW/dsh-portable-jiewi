@@ -1,4 +1,4 @@
-#
+﻿#
 #    DSH one-click launcher (local machine build)
 #
 #    Purpose: Start the dsh web service in the foreground (default http://127.0.0.1:3080).
@@ -102,7 +102,14 @@ function Get-NodeVersion {
 # ------------------------------------------------------------ 1) Node environment ---
 Write-Host '[DSH] Checking Node environment' -ForegroundColor Cyan
 $nodeVersion = Get-NodeVersion
-if ($nodeVersion -notmatch '^v24\.' -and (Test-Path -LiteralPath (Join-Path $NodeHome 'node.exe'))) {
+# $NodeHome 缺省为空串：空串做 Join-Path 会抛 "Cannot bind argument to parameter 'Path'"
+# （ParameterBindingException），虽不致命但会污染 stderr、被误判成启动失败。先判空再拼。
+if ([string]::IsNullOrWhiteSpace($NodeHome)) {
+    $nodeHomeCandidate = $null
+} else {
+    $nodeHomeCandidate = Join-Path $NodeHome 'node.exe'
+}
+if ($nodeVersion -notmatch '^v24\.' -and $nodeHomeCandidate -and (Test-Path -LiteralPath $nodeHomeCandidate)) {
     $env:PATH = $NodeHome + ';' + $env:PATH
     $nodeVersion = Get-NodeVersion
     if ($nodeVersion -match '^v24\.') {
@@ -345,6 +352,11 @@ if (-not $NoSelfCheck) {
         # .ps1 unparsable under PS5.1 (the second U+FEFF breaks <# / param), so any
         # script checked before this one would fail to even load. Idempotent.
         @{ File = 'DSH-fix-plugin-script-encoding.ps1'; Label = 'plugin .ps1 UTF-8 BOM repair' },
+        # 锁残骸清理必须排在所有"会写 profile / node_modules"的修复脚本之前：下面的
+        # profile-node-modules 会跑 pnpm install（写 package.json），若先被残缺锁挡住会
+        # 超时失败，进而让整条自检链误判"环境损坏"。本脚本只删死锁/残缺锁，活 pid 一律
+        # 保留，且 node_modules 不存在时也能空跑（幂等、零副作用）。
+        @{ File = 'DSH-fix-stale-locks.ps1'; Label = 'stale lock cleanup: auto-memory config-lock + atomic-write <pid> residue' },
         # MUST be first among the fix scripts -- all subsequent fix scripts
         # (shadowed-deps, session-kit-memory, etc.) depend on profile node_modules
         # already existing.
@@ -354,12 +366,33 @@ if (-not $NoSelfCheck) {
         # plugins wholesale and wipe the patch, so we re-apply it every launch.
         # This is exactly why the previous fault kept recurring.
         @{ File = 'DSH-fix-session-kit-memory.ps1'; Label = 'session-kit memory-tools disabled (avoid collision with auto-memory)' },
+        # ⚠ ORDER MATTERS (2026-12-11 clean-clone Bug 1): kernel patches MUST run
+        # BEFORE DSH-fix-compaction-settings.ps1.
+        # Reason: both edit the SAME compaction-basic constructor:
+        #   - patch-agent-loop.mjs `p4-breaker-fields` anchors on the pristine text
+        #       this.config = resolveConfig(config);
+        #       if (this.config.auto) this._registerAutomaticCompaction();
+        #     and inserts the breaker fields between them.
+        #   - DSH-fix-compaction-settings.ps1 rewrites that constructor into a
+        #     `Object.defineProperty(this, "config", { get ... })` form, which
+        #     REMOVES the `this.config = resolveConfig(config);` line entirely.
+        # So compaction-settings-first makes the P4 anchor match 0 times →
+        # "ANCHOR DRIFT ... p4-breaker-fields: find matched 0 time(s)" on 5 copies,
+        # and the silent-turn-end breaker silently never lands. This was invisible
+        # on the build machine only because a committed patch ledger short-circuited
+        # it to "already patched"; 78922be moved the ledger out of the repo, so a
+        # clean machine must really apply it and the conflict surfaced.
+        # Ordering kernel-first is proven safe: P4 lands on the pristine anchor, then
+        # the volatile rewrite layers on top, and both markers coexist (p4=True
+        # volatile=True). DSH-fix-kernel-patches.ps1 entry lives further down.
         # Idempotent. Exposes dsh-compaction-basic's tunable knobs in the Settings page:
         # patches the pnpm-store copy's Config schema with .volatile() (wiped by every
         # pnpm install / DSH upgrade) and keeps the dsh-compaction-settings plugin mounted
         # in the profile. Without this, compaction thresholds are hardcoded defaults and
         # the model can hit native forced compaction before the soft prompt is honored.
-        @{ File = 'DSH-fix-compaction-settings.ps1'; Label = 'compaction knobs exposed in Settings (volatile schema + settings plugin)' },
+        # (see the ORDER MATTERS note below — it must come AFTER kernel-patches)
+        # @{ File = 'DSH-fix-compaction-settings.ps1'; ... } MOVED: runs after
+        # DSH-fix-kernel-patches.ps1 below, see the note there.
         # RETIRED 2026-12-07: DSH-fix-session-kit-route-guard.ps1 removed entirely.
         # It existed because the running host was believed to be 0.2.0-rc.2, whose
         # OperatorPeer lacked `principal`, making peer.principal?.kind always
@@ -395,17 +428,8 @@ if (-not $NoSelfCheck) {
         # Lexical error #14 loop mechanism no longer exists and the old anchor
         # cannot match. Keep patch-claim-split-tail-style.ps1 for old installs,
         # but do not run it here (it would only report anchor drift).
-        # Idempotent: zero change when no debris. Cleans dsh-auto-memory
-        # config-lock.js lock leftovers: .lock.acquire is a "grab gate" that
-        # normally lives only milliseconds and has no deadlock reclaimer
-        # upstream. A force-killed process leaves the gate file behind ->
-        # tryAcquire EEXIST -> every config read/write waits 10 s and throws
-        # config-lock-timeout -> fills the browser's 6 per-origin connections ->
-        # side-coder file list, model switch, reasoning level, plugin page all
-        # queue for tens of seconds. Running this at preflight (after the old
-        # instance is gone) also races against "the old instance exiting and
-        # leaving the gate file" edge cases.
-        @{ File = 'DSH-fix-stale-locks.ps1'; Label = 'auto-memory stale lock cleanup (residue causes 10 s stalls and side-coder failure)' },
+        # （锁残骸清理脚本已上移到自检链最前面，见 DSH-fix-plugin-script-encoding.ps1
+        # 之后那条：它必须在 profile-node-modules 跑 pnpm install 之前先清锁。）
         # Idempotent. Fixes two independent bugs in dsh-agent-loop kernel +
         # adds production-grade TypeError stack logging to disk.
         # Bug A: abortedCancelCause() -- switch(cause.kind) throws TypeError
@@ -413,7 +437,7 @@ if (-not $NoSelfCheck) {
         # Bug B: preStep() decision.kind has no guard; agent/pre-step waterfall
         # exceptions leave decision=undefined and it blows up.
         # Telemetry: turn() catch block logs full stack/turn/step/target/signal
-        # to D:\dsh\logs\kind-warning-*.log when TypeError message contains
+        # to <DSH_ROOT>\logs\kind-warning-*.log when TypeError message contains
         # "reading 'kind'", so similar failures can be inspected after the fact
         # without staring at live stdout.
         @{ File = 'tools/patch-kernel-kind-guards.ps1'; Label = 'kernel .kind safety guards (abortedCancelCause + preStep decision + TypeError disk log)' },
@@ -433,7 +457,34 @@ if (-not $NoSelfCheck) {
         # dsh-session-format* packages no longer exist. pnpm install/upgrade
         # still overwrites node_modules wholesale, so this wrapper still runs
         # every launch.
+        # ⚠ ORDER MATTERS (2026-12-11 clean-clone Bug 1) — this MUST stay ABOVE
+        # DSH-fix-compaction-settings.ps1: patch-agent-loop.mjs `p4-breaker-fields`
+        # anchors on the pristine `this.config = resolveConfig(config);` line of the
+        # compaction-basic constructor, which the volatile rewrite (compaction-settings)
+        # deletes. Kernel-first lets both coexist; the reverse order is permanent
+        # ANCHOR DRIFT on 5 copies and the silent-turn-end breaker never lands.
         @{ File = 'DSH-fix-kernel-patches.ps1'; Label = 'kernel P6 blocked-reason + compaction breaker (prevents silent turn ends)' },
+        # ⚠ 2026-12-11 第二轮报告 Bug 3 曾在此挂 DSH-fix-gitbash-shell-lock.ps1，该补丁
+        # 已【摘除】—— 它的根因判断被实测推翻，勿再重犯。原判断是"dsh-gitbash-shell 并发
+        # 两个 profile 写入（terminal 采纳 + global PTC SDK）抢同一把 <profile>/package.json.lock、
+        # 各持锁 >2000ms 导致抢输方超时"。用真实 @deepseek-ai/dsh-atomic-write 0.2.2-rc.5 与
+        # 真实工件实测：adoptTerminalBundlePatch 单跑 93ms、adoptGlobalPtcPatch 单跑 63ms、
+        # 两者真并发 10 轮 × 2 = 20 次失败 0 次（最长 273ms）、跨进程 4 个 node 抢锁 4/4 成功
+        # —— 该插件自己只持锁 63-93ms，【并发本身根本不构成 2000ms 超时】。
+        # 真因是【残缺锁文件永不接管】：atomic-write 的 holderExited（lib/index.js:92）要求
+        # 记录严格匹配 /^\d+\n$/、pid>0 且 != 自身进程，否则 takeOverExitedLock（:122）恒
+        # return false => 空文件 / 非数字 / pid 复用 三种残骸每次启动稳定超时（实测
+        # 2108-2118ms）且不自愈。对症修法是清理这类残骸，已并入链首的
+        # DSH-fix-stale-locks.ps1；不要再往 gitbash-shell 源码里打串行化补丁
+        # （既不对症，又会随 pnpm install 被覆盖、需每次启动重打）。
+        # 详见 docs/clean-clone-20261211-rootcause.md。
+        # Idempotent. Exposes dsh-compaction-basic's tunable knobs in the Settings page:
+        # patches the pnpm-store copy's Config schema with .volatile() (wiped by every
+        # pnpm install / DSH upgrade) and keeps the dsh-compaction-settings plugin mounted
+        # in the profile. Without this, compaction thresholds are hardcoded defaults and
+        # the model can hit native forced compaction before the soft prompt is honored.
+        # MUST run AFTER DSH-fix-kernel-patches.ps1 (see the ORDER MATTERS note above).
+        @{ File = 'DSH-fix-compaction-settings.ps1'; Label = 'compaction knobs exposed in Settings (volatile schema + settings plugin)' },
         # Idempotent. Two remaining local patches (2026-11-05 trimmed from 9:
         # the 7 derive-watcher ones are already fixed upstream):
         #   a) governor-banner-stdout -- dsh-step-governor's startup banner goes
@@ -453,7 +504,7 @@ if (-not $NoSelfCheck) {
         }
         try {
             # 仅对声明了 -DshRoot 的脚本传参：PS 5.1 下 param 默认值拿不到 $PSScriptRoot，
-            # 这些脚本需要显式根目录才不会把补丁打到 'D:\dsh'（缺陷报告 #4.1/#8）。
+            # 这些脚本需要显式根目录才不会把补丁打到默认路径（缺陷报告 #4.1/#8）。
             # 其余脚本不接受该参数，盲传会报「未知参数」，故按参数元数据判断。
             $acceptsRoot = $false
             try { $acceptsRoot = (Get-Command $scriptPath -ErrorAction Stop).Parameters.ContainsKey('DshRoot') } catch { }
@@ -493,8 +544,29 @@ if (-not $NoSelfCheck) {
             $isBoolTrue  = ($failedVal -is [bool]) -and $failedVal -eq $true
             $isNonEmptyArr = @($failedVal).Count -gt 0 -and -not ($failedVal -is [bool])
             if ($isBoolTrue) {
-                Write-Host ("  [fail] {0}: anchor '{1}' matched {2} times (expected 1); upstream structure may have changed, file left untouched" -f `
-                    $check.Label, $result.AnchorName, $result.AnchorHits) -ForegroundColor Red
+                # 2026-12-11 第二轮报告 Bug 4：有的修复脚本（如 DSH-fix-kernel-patches.ps1）
+                # 只返回 Failed + Detail，没有 AnchorName/AnchorHits 字段。旧版无条件读这两个
+                # 属性，拼出 "anchor '' matched  times"，锚点名和命中次数都是空的，读者只能猜。
+                # 这里改为：有锚点信息才打锚点，否则把 Detail 打出来（脚本已把
+                # "ANCHOR DRIFT / failures=5" 之类写进 Detail）。
+                $anchorNameProp = $result.PSObject.Properties['AnchorName']
+                $anchorHitsProp = $result.PSObject.Properties['AnchorHits']
+                $anchorName = if ($null -ne $anchorNameProp) { [string]$anchorNameProp.Value } else { '' }
+                $detailProp = $result.PSObject.Properties['Detail']
+                $detailText = if ($null -ne $detailProp) { [string]$detailProp.Value } else { '' }
+                if (-not [string]::IsNullOrWhiteSpace($anchorName)) {
+                    Write-Host ("  [fail] {0}: anchor '{1}' matched {2} times (expected 1); upstream structure may have changed, file left untouched" -f `
+                        $check.Label, $anchorName, $anchorHitsProp.Value) -ForegroundColor Red
+                } elseif (-not [string]::IsNullOrWhiteSpace($detailText)) {
+                    Write-Host ("  [fail] {0}:" -f $check.Label) -ForegroundColor Red
+                    foreach ($line in ($detailText -split "`n")) {
+                        if (-not [string]::IsNullOrWhiteSpace($line)) {
+                            Write-Host ("         {0}" -f $line.TrimEnd()) -ForegroundColor Red
+                        }
+                    }
+                } else {
+                    Write-Host ("  [fail] {0}: 脚本报告失败但未提供锚点或明细（上游结构可能已变化，文件未改动）" -f $check.Label) -ForegroundColor Red
+                }
             } elseif ($isNonEmptyArr) {
                 Write-Host ("  [fail] {0}: {1} items" -f $check.Label, @($failedVal).Count) -ForegroundColor Red
                 foreach ($item in (@($failedVal) | Select-Object -First 5)) {
