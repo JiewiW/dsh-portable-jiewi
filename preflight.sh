@@ -13,6 +13,8 @@
 #     · DSH-fix-profile-shadowed-deps.ps1    —— 建 junction（Linux 用符号链接）
 #     · DSH-fix-profile-local-plugin-junctions.ps1 —— junction
 #     · DSH-fix-session-encoding-strays.ps1  —— GBK 乱码残留（Linux 无 GBK 问题）
+#     · DSH-fix-compaction-settings.ps1      —— 把 compaction 旋钮暴露到设置页（Windows 侧
+#       的 volatile schema 改写，尚未移植；缺它只是少几个设置项，不影响会话正确性）
 #
 #   已退役（2026-12-07，与 Windows 分支同步）：
 #     · liangshen / session-kit-route-guard —— 插件已移除 / 上游已修
@@ -20,18 +22,46 @@
 #       且 shell 路径在 linux 分支的 cordis.patch.yml 里直接写 /bin/bash
 #
 #   用法：
-#     ./preflight.sh            # 应用全部补丁（幂等）
-#     ./preflight.sh --status   # 只读体检，不写盘
+#     ./preflight.sh                      # 应用全部补丁（幂等），profile 默认 web
+#     ./preflight.sh --status             # 只读体检，不写盘
+#     ./preflight.sh --profile web-test   # 指定 profile（与 bootstrap.sh 的 --profile 对齐）
 # =============================================================================
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DSH_ROOT="${DSH_ROOT:-$REPO_ROOT}"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
-PROFILE_ROOT="${DSH_PROFILE_ROOT:-$DSH_HOME/profiles/web}"
+PROFILE_NAME="${DSH_PROFILE_NAME:-web}"
 
 STATUS_ONLY=0
-[ "${1:-}" = "--status" ] && STATUS_ONLY=1
+argv=("$@")
+i=0
+while [ $i -lt ${#argv[@]} ]; do
+  arg="${argv[$i]}"
+  case "$arg" in
+    --status)        STATUS_ONLY=1 ;;
+    --profile)
+      i=$((i + 1))
+      if [ $i -ge ${#argv[@]} ]; then echo "--profile 需要一个名字" >&2; exit 2; fi
+      PROFILE_NAME="${argv[$i]}"
+      ;;
+    --profile=*)     PROFILE_NAME="${arg#--profile=}" ;;
+    --profile-root)
+      i=$((i + 1))
+      if [ $i -ge ${#argv[@]} ]; then echo "--profile-root 需要一个路径" >&2; exit 2; fi
+      DSH_PROFILE_ROOT="${argv[$i]}"
+      ;;
+    --profile-root=*) DSH_PROFILE_ROOT="${arg#--profile-root=}" ;;
+    -h|--help)       sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "未知参数: $arg" >&2; exit 2 ;;
+  esac
+  i=$((i + 1))
+done
+
+PROFILE_ROOT="${DSH_PROFILE_ROOT:-$DSH_HOME/profiles/$PROFILE_NAME}"
+# 内核补丁器（patch-agent-loop.mjs）默认只扫「仓库根 .pnpm」与「profiles/web」，用
+# DSH_EXTRA_KERNEL_ROOTS 把当前 profile 也纳入，否则 --profile web-test 时一份都找不到。
+export DSH_EXTRA_KERNEL_ROOTS="${DSH_EXTRA_KERNEL_ROOTS:-$PROFILE_ROOT}"
 
 FAILED=0
 fixed=() skipped=()
@@ -63,20 +93,33 @@ patch_text() {
   fixed+=("$label")
 }
 
-find_in_pnpm() {
-  # $1=包名前缀（如 @deepseek-ai+dsh-agent-loop）→ 打印最新一份 lib/index.js
-  local pat="$1" base
-  for base in "$DSH_ROOT/node_modules/.pnpm" "$PROFILE_ROOT/node_modules/.pnpm"; do
-    [ -d "$base" ] || continue
-    local hit
-    hit="$(ls -dt "$base/$pat"* 2>/dev/null | head -1)"
-    [ -n "$hit" ] && { printf '%s\n' "$hit"; return 0; }
-  done
-  return 1
+# 打印所有会被宿主/插件解析到的 kernel 包副本目录（每行一个包根，不是 lib/index.js）
+find_kernel_dirs() {
+  local pkg="$1" base hit candidate
+  {
+    for base in "$DSH_ROOT/node_modules/.pnpm" \
+                "$PROFILE_ROOT/node_modules/.pnpm" \
+                "$DSH_HOME/profiles"/*/node_modules/.pnpm; do
+      [ -d "$base" ] || continue
+      for hit in "$base"/*; do
+        candidate="$hit/node_modules/@deepseek-ai/$pkg"
+        [ -d "$candidate" ] && printf '%s\n' "$candidate"
+      done
+    done
+    # 非 .pnpm 布局：hoisted 直放 与 0.3.x 的嵌套安装（@deepseek-ai/dsh/node_modules/...）
+    for candidate in "$DSH_ROOT/node_modules/@deepseek-ai/$pkg" \
+                     "$PROFILE_ROOT/node_modules/@deepseek-ai/$pkg" \
+                     "$DSH_ROOT/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/$pkg" \
+                     "$PROFILE_ROOT/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/$pkg"; do
+      [ -d "$candidate" ] && printf '%s\n' "$candidate"
+    done
+  } | sort -u
 }
 
 say ''
 say '==================== DSH preflight (linux) ===================='
+say "  DSH_ROOT=$DSH_ROOT"
+say "  PROFILE=$PROFILE_ROOT"
 
 # ---------------------------------------------------------------- 1) 环境 ---
 say ''
@@ -84,6 +127,9 @@ say '[1] 环境检查'
 command -v node >/dev/null 2>&1 && ok "node $(node --version)" || bad 'node 不在 PATH'
 command -v pnpm >/dev/null 2>&1 && ok "pnpm $(pnpm --version)" || warn 'pnpm 不在 PATH（仅部署时需要）'
 [ -d "$PROFILE_ROOT" ] && ok "profile: $PROFILE_ROOT" || bad "profile 不存在: $PROFILE_ROOT"
+if [ -d "$PROFILE_ROOT" ] && [ ! -d "$PROFILE_ROOT/node_modules" ]; then
+  bad 'profile 里没有 node_modules（先在 profile 目录跑一次 pnpm install）'
+fi
 
 # ------------------------------------------------------ 2) session-kit memory ---
 # Windows 侧靠 DSH_SESSION_KIT_MEMORY_TOOLS=0 让插件自己跳过；脚本再把引导段停掉。
@@ -122,13 +168,21 @@ fi
 # --------------------------------------------------------- 3) 内核补丁（node 工具） ---
 say ''
 say '[3] 内核补丁（tools/patch-*.mjs，Linux 直接可跑）'
+# run_patch 按退出码分类，不再把「锚点漂移」当噪音吞掉：
+#   0 = 成功或已打过   2 = 锚点漂移/写后校验失败（真故障）   3 = 未找到目标（跳过）
 run_patch() {
   local tool="$1" label="$2"; shift 2
   local p="$DSH_ROOT/tools/$tool"
   if [ ! -f "$p" ]; then skip "$label（工具缺失 $tool）"; return; fi
   if [ "$STATUS_ONLY" -eq 1 ]; then skip "$label（--status 不执行）"; return; fi
-  if node "$p" "$@" >/dev/null 2>&1; then ok "$label"
-  else warn "$label: 非零退出（可能无锚点，属正常）"; fi
+  local out rc
+  out="$(node "$p" "$@" 2>&1)"; rc=$?
+  case "$rc" in
+    0) ok "$label: $(printf '%s' "$out" | grep -E '^summary:' | tail -1)" ;;
+    3) skip "$label（未找到目标副本）" ;;
+    *) bad "$label: 退出码 $rc（锚点漂移或写后校验失败）"
+       printf '%s\n' "$out" | grep -E 'ANCHOR DRIFT|SYNTAX|anchor|  - ' | head -5 | sed 's/^/      /' ;;
+  esac
 }
 run_patch patch-agent-loop.mjs                 'kernel P6 blocked-reason + compaction breaker' apply --yes
 run_patch patch-softcut-port-022.mjs           'softcut port 022' apply --yes
@@ -153,31 +207,36 @@ say '[5] 内核 .kind 安全守卫'
 # 工具始终从本仓库取（preflight.sh 与 tools/ 同属 dsh-portable），
 # 不依赖 DSH_ROOT —— DSH_ROOT 指向的是内核安装位置，未必带 tools/。
 KIND_TOOL="$REPO_ROOT/tools/patch-kernel-kind-guards.mjs"
-KERNEL_DIR="$(find_in_pnpm '@deepseek-ai+dsh-agent-loop' || true)"
 if [ ! -f "$KIND_TOOL" ]; then
   skip '.kind 守卫（工具缺失 patch-kernel-kind-guards.mjs）'
-elif [ -z "$KERNEL_DIR" ] || [ ! -f "$KERNEL_DIR/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js" ]; then
-  skip 'dsh-agent-loop 未找到'
 else
-  KIND_JS="$KERNEL_DIR/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js"
-  if [ "$STATUS_ONLY" -eq 1 ]; then
-    if node "$KIND_TOOL" check --target "$KIND_JS" >/dev/null 2>&1; then
-      ok '.kind 守卫已在位'
+  checked=0
+  for kernel_pkg in $(find_kernel_dirs '@deepseek-ai+dsh-agent-loop'); do
+    KIND_JS="$kernel_pkg/lib/index.js"
+    [ -f "$KIND_JS" ] || continue
+    checked=$((checked+1))
+    if [ "$STATUS_ONLY" -eq 1 ]; then
+      if node "$KIND_TOOL" check --target "$KIND_JS" >/dev/null 2>&1; then
+        ok ".kind 守卫已在位: $KIND_JS"
+      else
+        warn ".kind 守卫缺失（--status 未写盘）: $KIND_JS"
+      fi
+    elif node "$KIND_TOOL" check --target "$KIND_JS" >/dev/null 2>&1; then
+      ok ".kind 守卫已在位: $KIND_JS"
+    elif node "$KIND_TOOL" apply --target "$KIND_JS" --yes >/dev/null 2>&1; then
+      ok ".kind 守卫已打（Bug A 空值守卫 / Bug B preStep 决策守卫 / Bug C catch 落盘）: $KIND_JS"
+      fixed+=("kind-guards:$(basename "$(dirname "$(dirname "$KIND_JS")")")")
     else
-      warn '.kind 守卫缺失（--status 未写盘）'
+      bad ".kind 守卫打补丁失败（锚点漂移或语法校验未过）: $KIND_JS"
     fi
-  elif node "$KIND_TOOL" check --target "$KIND_JS" >/dev/null 2>&1; then
-    ok '.kind 守卫已在位'
-  else
-    if node "$KIND_TOOL" apply --target "$KIND_JS" --yes >/dev/null 2>&1; then
-      ok '.kind 守卫已打（Bug A 空值守卫 / Bug B preStep 决策守卫 / Bug C catch 落盘）'
-    else
-      warn '.kind 守卫打补丁失败：锚点漂移或语法校验未过（详见 node tools/patch-kernel-kind-guards.mjs apply）'
-    fi
-  fi
+  done
+  [ "$checked" -eq 0 ] && skip '未找到 dsh-agent-loop 副本'
 fi
 
 # ---------------------------------------------------------------- 6) 锁残留 ---
+# 两类残骸（2026-10-10 全局卡顿事故的根因）：
+#   · *.lock.acquire —— 抢占门，无死锁回收；强杀进程后永久残留 → 对应接口每次等满 10s。
+#   · *.lock         —— 带 {"pid","host"}；只有严格两键且 pid 已死才删，防误删活进程的锁。
 say ''
 say '[6] auto-memory 锁残骸清理'
 LOCK_COUNT=0
@@ -187,10 +246,53 @@ if [ -d "$DSH_HOME" ]; then
     LOCK_COUNT=$((LOCK_COUNT+1))
     [ "$STATUS_ONLY" -eq 0 ] && rm -f "$f"
   done < <(find "$DSH_HOME" -name '*.lock.acquire' -not -path '*/node_modules/*' -type f 2>/dev/null)
+
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    state="$(node -e '
+      const fs = require("fs");
+      try {
+        const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+        const keys = Object.keys(j).sort().join(",");
+        if (keys !== "host,pid") { console.log("skip"); process.exit(0); }
+        const pid = Number(j.pid);
+        if (!Number.isInteger(pid) || pid <= 0) { console.log("skip"); process.exit(0); }
+        try { process.kill(pid, 0); console.log("alive"); }
+        catch (error) { console.log(error.code === "EPERM" ? "alive" : "dead"); }
+      } catch { console.log("skip"); }
+    ' "$f" 2>/dev/null)"
+    [ "$state" = "dead" ] || continue
+    LOCK_COUNT=$((LOCK_COUNT+1))
+    [ "$STATUS_ONLY" -eq 0 ] && rm -f "$f"
+  done < <(find "$DSH_HOME" -name '*.lock' -not -path '*/node_modules/*' -type f 2>/dev/null)
 fi
 if [ "$LOCK_COUNT" -eq 0 ]; then ok '无锁残留'
 elif [ "$STATUS_ONLY" -eq 1 ]; then warn "发现 $LOCK_COUNT 个锁残留（--status 未删除）"
 else ok "已清理 $LOCK_COUNT 个锁残留"; fi
+
+# ---------------------------------------------------- 7) p6 标记覆盖核验 ---
+# 对应 Windows 的 DSH-fix-silent-blocked.ps1：不只看补丁器退出码，还要逐份核对
+# 「p6-blocked-reason 标记 + agent/turn-blocked 事件名」都在，否则 turn 静默中断
+# 会以「话说到一半消失」的形式复发，且日志里没有任何原因。
+say ''
+say '[7] p6 静默中断修复覆盖核验'
+P6_MARK='/* @local-patch p6-blocked-reason */'
+P6_EVENT='agent/turn-blocked'
+p6_checked=0; p6_missing=0
+for kernel_pkg in $(find_kernel_dirs '@deepseek-ai+dsh-agent-loop'); do
+  f="$kernel_pkg/lib/index.js"
+  [ -f "$f" ] || continue
+  p6_checked=$((p6_checked+1))
+  if ! { grep -qF -- "$P6_MARK" "$f" 2>/dev/null && grep -qF -- "$P6_EVENT" "$f" 2>/dev/null; }; then
+    p6_missing=$((p6_missing+1))
+    bad "缺少 p6 补丁: $f"
+  fi
+done
+if [ "$p6_checked" -eq 0 ]; then
+  skip '未找到 dsh-agent-loop 副本'
+elif [ "$p6_missing" -eq 0 ]; then
+  ok "p6 补丁在位：$p6_checked/$p6_checked 份内核副本"
+fi
 
 # ------------------------------------------------------------------- 汇总 ---
 say ''

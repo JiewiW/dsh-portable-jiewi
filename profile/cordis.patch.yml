@@ -1419,17 +1419,16 @@
   name: "@deepseek-ai/dsh-api-terminal-controller"
   config:
     shell:
-      # 占位符：bootstrap.ps1 部署本文件后按本机实际安装位置回填 Git Bash 路径。
-      # 不要在这里写死盘符 —— Git 装在非默认位置时侧栏终端会直接失效。
-      path: <GIT_BASH_PATH>
-      name: Git Bash
+      # linux 分支：Linux 上 /bin/bash 就是原生 bash，不需要 Git for Windows，
+      # 因此这里写死 /bin/bash（SteamOS 的 bash 在 /bin/bash，flatpak 不影响系统路径）。
+      path: /bin/bash
+      name: Bash
       args:
         - -i
 
-# chrome-devtools MCP：用本机 Edge 充当 Chrome 内核浏览器，不安装 Chrome。
+# chrome-devtools MCP：Windows 分支用本机 Edge 充当 Chrome 内核浏览器；linux 分支不带 executablePath。
 # serverName 前缀 mcp__chrome_devtools__ 不在 injection-tune 的 tool-gate deny 名单里，默认可见。
-# 需要 @deepseek-ai/dsh-mcp-client（bootstrap.ps1 检测到本段会自动补装）。
-# executablePath 是机器相关路径：非 Windows / 未装 Edge 的机器请删除本段或改成本机浏览器路径。
+# 需要 @deepseek-ai/dsh-mcp-client（已在 profile 依赖里静态声明）。
 - insert:
     - id: mcp-chrome-devtools
       name: '@deepseek-ai/dsh-mcp-client'
@@ -1445,6 +1444,10 @@
           # argv 的一部分 —— spawn 拿到 "'C:/.../msedge.exe'"，Windows/Node 不剥单引号
           # （单引号在 cmd 里根本不是引号字符），fs.existsSync 为 false，浏览器起不来。
           # 参数是作为单个 argv 元素传递的，内部空格不需要再引号；正斜杠 Windows 可用。
-          - '--executablePath=C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+          #
+          # linux 分支：这里不再带 --executablePath。SteamOS 上浏览器是 flatpak 装的，
+          # 路径随版本变化且不可预测；chrome-devtools-mcp 会自己找系统 Chrome/Chromium，
+          # 找不到时因 failOnStartupError=false 只报错不阻断启动。
+          # 装了 Chromium 后如需指定，自行加一行 --executablePath=<绝对路径>。
           - '--no-usage-statistics'
         failOnStartupError: false

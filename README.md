@@ -115,7 +115,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 |---|---|
 | `package.json` / `pnpm-lock.yaml` | DSH 引擎依赖与版本锁定 |
 | `bootstrap.sh` | **Linux 引导脚本**（本分支实际使用） |
-| `preflight.sh` | **Linux 启动前自检**（本分支实际使用，六项检查） |
+| `preflight.sh` | **Linux 启动前自检**（本分支实际使用，七项检查，支持 `--profile` / `--status`） |
 | `tools/patch-*.mjs` | **跨平台补丁工具**（Node 实现，Linux 直接可跑）；`tools/patches/` 存期望 SHA256 |
 | `profile/` | profile 的清单、patch 与锁文件（部署到 `~/.dsh/profiles/web`，可用 `--profile` 改名） |
 | `profile/pnpm-workspace.yaml` | profile 的 pnpm 工作区设置：`nodeLinker: hoisted`、`autoInstallPeers: false`、原生构建白名单、**github 依赖的 `allowBuilds` 仓库形式授权**、以及 `minimumReleaseAgeExclude` 发布年龄豁免。**必须随配方一起部署**，否则 git 依赖的构建脚本会被 pnpm 拦下（`ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`） |
@@ -128,7 +128,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 | Windows 侧 | Linux 侧 |
 |---|---|
 | `bootstrap.ps1` | `bootstrap.sh` |
-| `DSH.ps1` 的 `$checks` 数组 + 14 个 `DSH-fix-*.ps1` | `preflight.sh`（六项：环境 / memory 补丁 / 内核补丁 / governor banner / .kind 守卫 / 锁残留） |
+| `DSH.ps1` 的 `$checks` 数组 + 14 个 `DSH-fix-*.ps1` | `preflight.sh`（七项：环境 / memory 补丁 / 内核补丁 / governor banner / .kind 守卫 / 锁残留 / p6 覆盖核验） |
 | `tools/patch-kernel-kind-guards.ps1` | `tools/patch-kernel-kind-guards.mjs`（Node 跨平台版，同样三处守卫） |
 
 

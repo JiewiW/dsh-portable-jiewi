@@ -89,7 +89,9 @@ step "部署 profile 到 $PROFILE_TARGET"
 run mkdir -p "$(dirname "$PROFILE_TARGET")"
 run mkdir -p "$PROFILE_TARGET"
 # 只覆盖配方文件，不动 node_modules / 会话 / 用户数据
-for name in package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc cordis.patch.yml cordis.yml; do
+# compatibility.json 必须一起部署：0.3.0 起内核有声明式兼容闸门（读插件 engines.dsh），
+# 缺这个文件时 cot-anchor / derive-watcher / step-governor 等 7 个插件会被整包跳过。
+for name in package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc cordis.patch.yml cordis.yml compatibility.json; do
   src="$PROFILE_SOURCE/$name"
   [ -f "$src" ] || continue
   run cp -f "$src" "$PROFILE_TARGET/$name"
@@ -125,9 +127,12 @@ ok 'profile 插件安装完成'
 if [ -x "$REPO_ROOT/preflight.sh" ]; then
   step '执行启动前自检（preflight.sh）'
   if [ "$DRY_RUN" -eq 1 ]; then
-    printf '  [dry-run] %s\n' "$REPO_ROOT/preflight.sh"
+    printf '  [dry-run] %s --profile %s\n' "$REPO_ROOT/preflight.sh" "$PROFILE_NAME"
   else
-    "$REPO_ROOT/preflight.sh" || warn 'preflight 有失败项，请查看上面的输出。'
+    # 必须把 profile 传下去：默认值指向 profiles/web，用 --profile 部署到别处时
+    # 不传就会去检查一个空目录，报「profile 不存在」并把插件补丁打到错的地方。
+    DSH_PROFILE_ROOT="$PROFILE_TARGET" DSH_PROFILE_NAME="$PROFILE_NAME" \
+      "$REPO_ROOT/preflight.sh" --profile "$PROFILE_NAME" || warn 'preflight 有失败项，请查看上面的输出。'
   fi
 fi
 
