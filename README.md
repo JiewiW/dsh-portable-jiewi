@@ -51,6 +51,40 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 
 - `tools/` 只保留**仍在使用**的脚本：被 `DSH.ps1` 自检链调用的补丁器、补丁事实源（`patches/`）、以及 `selfcheck-recipe.mjs`。这些脚本内部一律用 `$PSScriptRoot` / `import.meta.url` / `os.homedir()` 动态推导路径，**不含任何本机盘符字面量**，仓库放在哪个盘都能直接跑。一次性诊断/探针脚本已于 2026-12-09 清理出库（历史版本可从 git 记录取回）。
 
+## 排障：历史会话加载失败（unknown event type）
+
+**症状**：打开旧会话时报
+
+```
+failed to observe session "session-…": session "session-…" contains event type
+"trace/scan" (seq N) unknown to this harness and not marked ignorable;
+refusing to interpret the log — it was likely written by a newer harness（gateway/internal）
+```
+
+**原因**：`trace/*`、`semantic-watcher/*` 这类插件事件不在内核的
+`KNOWN_SESSION_EVENT_TYPES` 白名单里。内核只放行**带 `ignorable: true`** 的未知事件；
+更早版本的插件写日志时没带这个标记，于是读取侧拒绝解释整条日志。
+（`patch-session-append-ignorable.mjs` / `patch-session-format-unknown-events.mjs`
+这两个读取侧补丁已于 2026-11-27 退役——内核现在原生支持该标记，退役不影响本问题。）
+
+**修法（手动，幂等，先备份）**：
+
+```powershell
+# 1) 先看要改什么
+node tools\repair-session-ignorable.mjs --dry-run `
+  "$HOME\.dsh\sessions\<workspace>\<session-id>\session.v4.jsonl.zstd"
+
+# 2) 备份后修复
+Copy-Item "$HOME\.dsh\sessions\<workspace>\<session-id>\session.v4.jsonl.zstd" "$env:TEMP\session.bak.zstd"
+node tools\repair-session-ignorable.mjs `
+  "$HOME\.dsh\sessions\<workspace>\<session-id>\session.v4.jsonl.zstd"
+```
+
+工具按当前内核的白名单解析，只给"内核不认识且没带 ignorable"的事件补
+`"ignorable": true` 并重写 zstd 帧；再跑一次 `--dry-run` 应为空输出。
+
+**不要把它加进启动链**：它改的是用户会话数据，只在真遇到该报错时手动跑一次。
+
 ## 目录结构
 
 | 路径 | 作用 |
