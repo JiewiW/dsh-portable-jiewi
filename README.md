@@ -2,7 +2,7 @@
 
 本机定制 DSH 的可复现配方。**私有仓库**——只提交配置、补丁源和引导脚本，不提交任何依赖包体、会话数据或凭据。
 
-> **分支说明（2026-12-14 起）**：`main` 承载当前 `0.3.0-rc.1` 配方（内核 0.3.0-rc.1 + 插件全量对齐最新）；`0.2.2-rc.5` 的旧配方冻结在 tag `recipe-0.2.2-rc.5-20261213`，`0.2.0-rc2` 分支保存更旧的 rc2 配方，均仅供旧机器回退。不同内核的配方不兼容，切换前请确认目标机器的 DSH 引擎版本。
+> **分支说明（2026-12-17 起）**：`main` 承载当前 `0.3.0-rc.3` 配方（内核 0.3.0-rc.3 + 插件全量对齐最新）；`0.2.2-rc.5` 的旧配方冻结在 tag `recipe-0.2.2-rc.5-20261213`，`0.2.0-rc2` 分支保存更旧的 rc2 配方，均仅供旧机器回退。不同内核的配方不兼容，切换前请确认目标机器的 DSH 引擎版本。
 
 clone `main` 后在另一台 Windows 机器上跑一条命令，即可重建与当前主环境一致的 DSH（Windows + PowerShell + Node.js v24.x + pnpm + Git）。前置工具需自行安装，另有 3 处账号 ID 占位符需回填（见第 4 步）。
 
@@ -16,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 
 `bootstrap.ps1` 会自动完成：
 
-1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.3.0-rc.1` + `node-pty`）；
+1. `pnpm install --frozen-lockfile` 安装 DSH 引擎（`@deepseek-ai/dsh@0.3.0-rc.3` + `node-pty`）；
 2. 把 `profile/` 的配置同步到 `~/.dsh/profiles/web`（不动已有 node_modules 与会话数据）；
 3. 把 `skills/` 里的技能目录同步到 `~/.dsh/skills`（只覆盖仓库带来的同名技能，目标机其余技能保留；技能已参数化脱敏，不含打包机路径/邮箱/账号）；
 3b. 把仓库根 `AGENTS.md`（用户级强制规则，技能表的触发映射写在里面）部署到 `~/.dsh/AGENTS.md`，覆盖前自动备份；
@@ -44,10 +44,10 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 - 干净机器"clone 即用"的分轮验证记录：[docs/clean-clone-20261210.md](docs/clean-clone-20261210.md)（首轮，6 项）、[docs/clean-clone-20261211.md](docs/clean-clone-20261211.md)（第二轮，复查修复 + 3 项新缺陷）。
 - 已有安装原地升级（而非新机克隆）的缺陷与修复记录见 [docs/migration-bugfixes-20261209.md](docs/migration-bugfixes-20261209.md)；这 11 项缺陷**在配方里的实际落地**（改了什么、为什么这么改、验证结果）见 [docs/migration-bugfixes-20261209-applied.md](docs/migration-bugfixes-20261209-applied.md)。
 - 第三方插件**不入库包体**，只在 `profile/package.json` 和 `pnpm-lock.yaml` 记录名称与版本。其中 `dsh-proactive-compaction`（原 `billion-context`）现为公共 npm 包 `0.9.1`，不再指向 GitHub fork。
-- **必须能访问公网**：引擎与大部分插件走 npm 官方源（`registry.npmjs.org`），另有 **10 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
+- **必须能访问公网**：引擎与大部分插件走 npm 官方源（`registry.npmjs.org`），另有 **12 个**插件以 `github:` 形式从 `github.com` / `codeload.github.com` 拉取（均为公开仓库，但需网络可达）。内网物理隔离机无法使用本配方。
   - 国内网络若 `github.com` 不可达，`pnpm install` 会在 git 依赖处失败。先配代理再跑 bootstrap，例如 `$env:HTTPS_PROXY='http://127.0.0.1:10808'`、`$env:HTTP_PROXY='http://127.0.0.1:10808'`。
   - 判断方法：`curl.exe -sI https://github.com` 有响应再继续。
-   - 只想先跑起来时，可临时删掉 `profile/package.json` 里这 10 个 `github:` 依赖再装（会失去对应插件能力，但引擎与其余插件可正常起）。
+   - 只想先跑起来时，可临时删掉 `profile/package.json` 里这 12 个 `github:` 依赖再装（会失去对应插件能力，但引擎与其余插件可正常起）。
 
 - `tools/` 只保留**仍在使用**的脚本：被 `DSH.ps1` 自检链调用的补丁器、补丁事实源（`patches/`）、以及 `selfcheck-recipe.mjs`。这些脚本内部一律用 `$PSScriptRoot` / `import.meta.url` / `os.homedir()` 动态推导路径，**不含任何本机盘符字面量**，仓库放在哪个盘都能直接跑。一次性诊断/探针脚本已于 2026-12-09 清理出库（历史版本可从 git 记录取回）。
 
