@@ -173,8 +173,47 @@ BLOCKS.push({
 	repl: PRE_STEP_HEAD + '\n' + PRE_STEP_GUARD,
 });
 
+// 形态 3：0.3.0-rc.1 起 preStep() 里 toolSet 改名为 toolStep，
+// reject 分支也简化成单行 `if (decision.kind === "reject") return decision;`，
+// 原来的 `toolSet.dispose();` 整段不存在了。
+// 已核对 dsh-tools@0.3 的 ToolStep 类只有 capture / declarations / declares，
+// 没有 dispose 或等价释放方法，所以 0.3.0 守卫里不做任何释放调用。
+const PRE_STEP_HEAD_030 = [
+	T(2) + 'const decision = await this.dispatch.waterfall("agent/pre-step", {',
+	T(3) + 'messages: claimed,',
+	T(3) + '...position,',
+	T(3) + 'signal,',
+	T(3) + 'modelSelection: selection',
+	T(2) + '}, () => {',
+	T(3) + 'const sections = renderContextSections(assembly);',
+	T(3) + 'const context = this.runtimeContext.project(sections);',
+	T(3) + 'return Promise.resolve({',
+	T(4) + 'kind: "enter",',
+	T(4) + 'messages: context === void 0 ? claimed : [...claimed, context]',
+	T(3) + '});',
+	T(2) + '});',
+	T(2) + 'signal.throwIfAborted();',
+].join('\n');
+
+const PRE_STEP_GUARD_030 = [
+	T(2) + 'if (typeof decision !== "object" || decision === null || typeof decision.kind !== "string") {',
+	T(3) + 'console.warn(\'[kernel-kind-guards] preStep() decision malformed\', { kind: decision?.kind, decision });',
+	T(3) + 'return { kind: "reject", reason: "pre-step decision malformed: waterfall returned no kind", code: "MALFORMED_DECISION" };',
+	T(2) + '}',
+	T(2) + 'if (decision.kind === "reject") return decision;',
+].join('\n');
+
+// 形态 3：0.3.0-rc.1 干净态（preStep 体缩进 2 个 tab，reject 单行返回）
+BLOCKS.push({
+	name: 'preStep-decision-guard(from-030)',
+	find: PRE_STEP_HEAD_030 + '\n' + T(2) + 'if (decision.kind === "reject") return decision;',
+	repl: PRE_STEP_HEAD_030 + '\n' + PRE_STEP_GUARD_030,
+});
+
 // Bug C：turn() catch 里加生产落盘
 // 0.2.2-rc.5 原版实际缩进是 2 个 tab（catch 在 step 循环内），不是 1 个。
+// 0.3.0-rc.1 的 turn() catch 缩进与上下文未变（`} catch (error) {` 之后紧跟
+// `const cause = abortedCancelCause(signal);`），所以两个 Bug C 形态直接复用。
 const CATCH_REPL = [
 	T(2) + '} catch (error) {',
 	T(3) + MARKER,
@@ -305,6 +344,9 @@ function main() {
 	const applied = [];
 	const problems = [];
 
+	// 按 name 前缀取同一处 Bug 的所有形态（0.2.2 原版 / 旧调试态 / 0.3.0 起的新写法）
+	const variants = (prefix) => BLOCKS.filter((b) => b.name.startsWith(prefix));
+
 	// Bug A：必须命中
 	{
 		const b = BLOCKS[0];
@@ -319,10 +361,10 @@ function main() {
 		}
 	}
 
-	// Bug B：两种形态二选一
+	// Bug B：多种形态任一命中即可（0.2.2 原版 / 旧调试态 / 0.3.0 起的新写法）
 	{
 		let done = false;
-		for (const b of [BLOCKS[1], BLOCKS[2]]) {
+		for (const b of variants('preStep-decision-guard')) {
 			const hits = countOccurrences(next, b.find);
 			if (hits === 1) {
 				next = next.replace(b.find, b.repl);
@@ -333,14 +375,14 @@ function main() {
 		}
 		if (!done) {
 			if (next.includes('MALFORMED_DECISION')) applied.push('preStep-decision-guard（已存在）');
-			else problems.push('preStep-decision-guard: 两种形态均未命中');
+			else problems.push('preStep-decision-guard: 所有形态均未命中');
 		}
 	}
 
 	// Bug C：两种形态二选一
 	{
 		let done = false;
-		for (const b of [BLOCKS[3], BLOCKS[4]]) {
+		for (const b of variants('turn-catch-warning-log')) {
 			const hits = countOccurrences(next, b.find);
 			if (hits === 1) {
 				next = next.replace(b.find, b.repl);

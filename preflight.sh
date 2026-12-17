@@ -178,7 +178,7 @@ run_patch() {
   local out rc
   out="$(node "$p" "$@" 2>&1)"; rc=$?
   case "$rc" in
-    0) ok "$label: $(printf '%s' "$out" | grep -E '^summary:' | tail -1)" ;;
+    0) ok "$label: $(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | tail -1)" ;;
     3) skip "$label（未找到目标副本）" ;;
     *) bad "$label: 退出码 $rc（锚点漂移或写后校验失败）"
        printf '%s\n' "$out" | grep -E 'ANCHOR DRIFT|SYNTAX|anchor|  - ' | head -5 | sed 's/^/      /' ;;
@@ -211,7 +211,7 @@ if [ ! -f "$KIND_TOOL" ]; then
   skip '.kind 守卫（工具缺失 patch-kernel-kind-guards.mjs）'
 else
   checked=0
-  for kernel_pkg in $(find_kernel_dirs '@deepseek-ai+dsh-agent-loop'); do
+  for kernel_pkg in $(find_kernel_dirs 'dsh-agent-loop'); do
     KIND_JS="$kernel_pkg/lib/index.js"
     [ -f "$KIND_JS" ] || continue
     checked=$((checked+1))
@@ -279,7 +279,7 @@ say '[7] p6 静默中断修复覆盖核验'
 P6_MARK='/* @local-patch p6-blocked-reason */'
 P6_EVENT='agent/turn-blocked'
 p6_checked=0; p6_missing=0
-for kernel_pkg in $(find_kernel_dirs '@deepseek-ai+dsh-agent-loop'); do
+for kernel_pkg in $(find_kernel_dirs 'dsh-agent-loop'); do
   f="$kernel_pkg/lib/index.js"
   [ -f "$f" ] || continue
   p6_checked=$((p6_checked+1))
