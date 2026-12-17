@@ -2,19 +2,19 @@
   "dsh-cot-anchor@0.4.11": [
     "0.3.0-rc.3"
   ],
-  "dsh-derive-watcher@0.6.2": [
-    "0.3.0-rc.3"
-  ],
-  "dsh-subtodo-trace@0.7.2": [
-    "0.3.0-rc.3"
-  ],
   "dsh-proactive-compaction@0.9.5": [
     "0.3.0-rc.3"
   ],
   "dsh-session-log-extract@0.1.1": [
     "0.3.0-rc.3"
   ],
-  "dsh-step-governor@0.3.3": [
+  "dsh-derive-watcher@0.6.4": [
+    "0.3.0-rc.3"
+  ],
+  "dsh-step-governor@0.3.4": [
+    "0.3.0-rc.3"
+  ],
+  "dsh-subtodo-trace@0.7.3": [
     "0.3.0-rc.3"
   ]
 }
