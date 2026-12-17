@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   做五件事（全部幂等，可重复执行）：
-    1. 在仓库根目录安装 DSH 引擎依赖（@deepseek-ai/dsh@0.3.0-rc.1 + node-pty）。
+    1. 在仓库根目录安装 DSH 引擎依赖（@deepseek-ai/dsh@0.3.0-rc.3 + node-pty）。
     2. 把 profile/ 里的清单、patch 和锁文件部署到 ~/.dsh/profiles/web。
     3. 把仓库 skills/ 里的技能目录部署到 ~/.dsh/skills（只覆盖仓库带来的技能，
        不动目标机上其余技能；可用 -SkipSkills 跳过）。仓库内技能均已参数化脱敏，
@@ -368,10 +368,10 @@ if ((Test-Path -LiteralPath $patchTargetPath) -and
     Write-Step '补装浏览器 MCP 客户端（cordis.patch.yml 的 mcp-chrome-devtools 段依赖）'
     Push-Location -LiteralPath $ProfileTarget
     try {
-        & pnpm add '@deepseek-ai/dsh-mcp-client@0.3.0-rc.1' "--registry=$RegistryMirror" '--ignore-scripts' '--config.auto-install-peers=false'
+        & pnpm add '@deepseek-ai/dsh-mcp-client@0.3.0-rc.3' "--registry=$RegistryMirror" '--ignore-scripts' '--config.auto-install-peers=false'
         if ($LASTEXITCODE -ne 0) {
             Write-Host '  [!!] dsh-mcp-client 补装失败：浏览器 MCP 段将加载失败（failOnStartupError:false，其余功能不受影响）。' -ForegroundColor Yellow
-            Write-Host '       可稍后手工重跑：pnpm add @deepseek-ai/dsh-mcp-client@0.3.0-rc.1' -ForegroundColor Yellow
+            Write-Host '       可稍后手工重跑：pnpm add @deepseek-ai/dsh-mcp-client@0.3.0-rc.3' -ForegroundColor Yellow
         } else {
             Write-Host '  dsh-mcp-client 已装。' -ForegroundColor Green
         }
