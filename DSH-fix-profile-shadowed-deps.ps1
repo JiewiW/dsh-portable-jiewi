@@ -246,6 +246,25 @@ if (Test-Path -LiteralPath $ProfilesRoot) {
             $linkPath = $cand.FullName
             $label    = "$($profile.Name)/$name"
 
+            # 只有 profile 清单里声明成本地目录依赖（file:/link:/portal:）的插件才是指向
+            # 开发目录的 junction。配方改成全远程源后，同名 dsh-* 由 pnpm 从 registry /
+            # github 安装，再把它换成开发目录 junction 会让实际运行的代码脱离锁文件，
+            # 还会把 pnpm 装好的那份挪进备份目录（2026-12-17 实测 dsh-ctx-visualizer 被这样替换）。
+            $profileManifest = Join-Path $profileRoot 'package.json'
+            $declaredSpec    = $null
+            if (Test-Path -LiteralPath $profileManifest) {
+                try {
+                    $manifest = Get-Content -LiteralPath $profileManifest -Raw | ConvertFrom-Json
+                    if ($null -ne $manifest.dependencies) {
+                        $declaredSpec = $manifest.dependencies.PSObject.Properties[$name].Value
+                    }
+                } catch { }
+            }
+            if (-not [string]::IsNullOrWhiteSpace([string]$declaredSpec) -and
+                ([string]$declaredSpec) -notmatch '^(file:|link:|portal:)') {
+                continue   # 远程源依赖：交给 pnpm，保持原样
+            }
+
             # 开发源：先看目录名+包名是否都对得上，再按包名反查
             $resolved = Resolve-DevSource -EntryName $name -DshRoot $DshRoot -DevIndex $devIndex
 
